@@ -8,26 +8,12 @@ struct  MakeupDetailView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
     @State private var showDeleteAlert = false
-    @Query private var cosmetics: [Cosmetic]
 
     init(record: MakeupRecord) {
         self.record = record
         _viewModel = StateObject(wrappedValue: MakeupDetailViewModel(record: record))
     }
 
-    /// コスメ名(listProduct) → 楽天の画像URL の対応表。
-    /// 保存メイクが持つコスメ名から、登録済みコスメの画像を引いて表示するために使う。
-    var imageURLByName: [String: URL] {
-        Dictionary(
-            cosmetics.compactMap { cosmetic -> (String, URL)? in
-                guard let urlString = cosmetic.imageURL,
-                      let url = URL(string: urlString) else { return nil }
-                return (cosmetic.listProduct, url)
-            },
-            uniquingKeysWith: { first, _ in first }
-        )
-    }
-    
     /// コスメ表示ラベルの基準位置を、画像の中心から外側へ広げた位置に変換する。
     /// `spreadScale` を大きくするほど中心から離れる。画面の端からはみ出さないよう x は範囲内に収める。
     private let labelCenter = CGPoint(x: 195, y: 185)
@@ -67,7 +53,7 @@ struct  MakeupDetailView: View {
                         VStack(spacing: 0) {
                             let values = viewModel.values(for: .lip)
                             if !values.isEmpty {
-                                CosmeticOverlayLabel(title: viewModel.title(for: .lip), values: values, imageURLByName: imageURLByName, showsBackground: true, backgroundOpacity: 0.75, showsNameUnderImage: true)
+                                CosmeticOverlayLabel(title: viewModel.title(for: .lip), items: values, showsBackground: true, backgroundOpacity: 0.75, showsNameUnderImage: true)
                                     .offset(y: -20)
                             }
                         }
@@ -75,7 +61,7 @@ struct  MakeupDetailView: View {
                         VStack(spacing: 0) {
                             let values = viewModel.values(for: .highlight)
                             if !values.isEmpty {
-                                CosmeticOverlayLabel(title: viewModel.title(for: .highlight), values: values, imageURLByName: imageURLByName, showsBackground: true, backgroundOpacity: 0.75, showsNameUnderImage: true)
+                                CosmeticOverlayLabel(title: viewModel.title(for: .highlight), items: values, showsBackground: true, backgroundOpacity: 0.75, showsNameUnderImage: true)
                                     .offset(y: -20)
                             }
                         }
@@ -83,7 +69,7 @@ struct  MakeupDetailView: View {
                         VStack(spacing: 0) {
                             let values = viewModel.values(for: .eyebrow)
                             if !values.isEmpty {
-                                CosmeticOverlayLabel(title: viewModel.title(for: .eyebrow), values: values, imageURLByName: imageURLByName, showsBackground: true, backgroundOpacity: 0.75, showsNameUnderImage: true)
+                                CosmeticOverlayLabel(title: viewModel.title(for: .eyebrow), items: values, showsBackground: true, backgroundOpacity: 0.75, showsNameUnderImage: true)
                                     .offset(y: -20)
                             }
                         }
@@ -91,7 +77,7 @@ struct  MakeupDetailView: View {
                         VStack(spacing: 0) {
                             let values = viewModel.values(for: .base)
                             if !values.isEmpty {
-                                CosmeticOverlayLabel(title: viewModel.title(for: .base), values: values, imageURLByName: imageURLByName, showsBackground: true, backgroundOpacity: 0.75, showsNameUnderImage: true)
+                                CosmeticOverlayLabel(title: viewModel.title(for: .base), items: values, showsBackground: true, backgroundOpacity: 0.75, showsNameUnderImage: true)
                                     .offset(y: -20)
                             }
                         }
@@ -99,7 +85,7 @@ struct  MakeupDetailView: View {
                         VStack(spacing: 0) {
                             let values = viewModel.values(for: .cheek)
                             if !values.isEmpty {
-                                CosmeticOverlayLabel(title: viewModel.title(for: .cheek), values: values, imageURLByName: imageURLByName, showsBackground: true, backgroundOpacity: 0.75, showsNameUnderImage: true)
+                                CosmeticOverlayLabel(title: viewModel.title(for: .cheek), items: values, showsBackground: true, backgroundOpacity: 0.75, showsNameUnderImage: true)
                                     .offset(y: -20)
                             }
                         }
@@ -109,7 +95,7 @@ struct  MakeupDetailView: View {
                             VStack(spacing: 0) {
                                 let values = viewModel.values(for: .eyeshadow)
                                 if !values.isEmpty {
-                                    CosmeticOverlayLabel(title: viewModel.title(for: .eyeshadow), values: values, imageURLByName: imageURLByName, showsBackground: true, backgroundOpacity: 0.75, showsNameUnderImage: true)
+                                    CosmeticOverlayLabel(title: viewModel.title(for: .eyeshadow), items: values, showsBackground: true, backgroundOpacity: 0.75, showsNameUnderImage: true)
                                         .offset(y: -30)
                                 }
                             }
@@ -117,7 +103,7 @@ struct  MakeupDetailView: View {
                             VStack(spacing: 0) {
                                 let values = viewModel.values(for: .mascara)
                                 if !values.isEmpty {
-                                    CosmeticOverlayLabel(title: viewModel.title(for: .mascara), values: values, imageURLByName: imageURLByName, showsBackground: true, backgroundOpacity: 0.75, showsNameUnderImage: true)
+                                    CosmeticOverlayLabel(title: viewModel.title(for: .mascara), items: values, showsBackground: true, backgroundOpacity: 0.75, showsNameUnderImage: true)
                                         .offset(y: -30)
                                 }
                             }
@@ -125,7 +111,7 @@ struct  MakeupDetailView: View {
                             VStack(spacing: 0) {
                                 let values = viewModel.values(for: .colorlense)
                                 if !values.isEmpty {
-                                    CosmeticOverlayLabel(title: viewModel.title(for: .colorlense), values: values, imageURLByName: imageURLByName, showsBackground: true, backgroundOpacity: 0.75, showsNameUnderImage: true)
+                                    CosmeticOverlayLabel(title: viewModel.title(for: .colorlense), items: values, showsBackground: true, backgroundOpacity: 0.75, showsNameUnderImage: true)
                                         .offset(y: -30)
                                 }
                             }
@@ -133,7 +119,7 @@ struct  MakeupDetailView: View {
                             VStack(spacing: 0) {
                                 let values = viewModel.values(for: .eyeliner)
                                 if !values.isEmpty {
-                                    CosmeticOverlayLabel(title: viewModel.title(for: .eyeliner), values: values, imageURLByName: imageURLByName, showsBackground: true, backgroundOpacity: 0.75, showsNameUnderImage: true)
+                                    CosmeticOverlayLabel(title: viewModel.title(for: .eyeliner), items: values, showsBackground: true, backgroundOpacity: 0.75, showsNameUnderImage: true)
                                         .offset(y: -30)
                                 }
                             }
@@ -218,10 +204,10 @@ struct  MakeupDetailView: View {
             eyeImageData: nil
         )
     
-    dummyData.selectedItems = [
-           "lip": "キャンメイク",
-           "eyeshadow": "エチュード"
-       ]
+    dummyData.items = [
+        MakeupItem(slot: "lip", order: 0, name: "キャンメイク"),
+        MakeupItem(slot: "eyeshadow", order: 0, name: "エチュード")
+    ]
 
         return MakeupDetailView(record: dummyData)
 }
