@@ -17,29 +17,25 @@ struct CosmeticSearchResult: Identifiable {
 }
 
 /// API呼び出しで起こりうるエラー
+///
+/// `errorDescription` はそのまま画面に表示される文言。
+/// ステータスコードや楽天のエラー内容、設定ファイル名などの内部的な情報は含めず、
+/// それらはエラーを投げる場所でログ（print）にだけ出す。
 enum RakutenCosmeticAPIError: LocalizedError {
     case missingApplicationId
     case missingAccessKey
     case invalidURL
     case requestFailed
+    /// ステータスコードと楽天のエラー内容は、ログとデバッグ用に保持する（画面には出さない）
     case serverError(statusCode: Int, message: String?)
     case decodingFailed
 
     var errorDescription: String? {
         switch self {
-        case .missingApplicationId:
-            return "楽天アプリIDが設定されていません（APIConfig.swift）。"
-        case .missingAccessKey:
-            return "楽天アクセスキーが設定されていません（APIConfig.swift）。"
-        case .invalidURL:
-            return "検索URLの組み立てに失敗しました。"
+        case .missingApplicationId, .missingAccessKey, .invalidURL, .serverError:
+            return "検索に失敗しました。"
         case .requestFailed:
             return "通信に失敗しました。電波状況を確認してください。"
-        case let .serverError(statusCode, message):
-            if let message {
-                return "検索に失敗しました（\(statusCode)）: \(message)"
-            }
-            return "検索に失敗しました（\(statusCode)）。"
         case .decodingFailed:
             return "検索結果の読み込みに失敗しました。"
         }
@@ -54,9 +50,14 @@ struct RakutenCosmeticAPI {
     /// キーワードでコスメを検索する
     func search(keyword: String) async throws -> [CosmeticSearchResult] {
         guard !APIConfig.rakutenApplicationId.isEmpty else {
+            print("楽天API 設定エラー: 楽天アプリIDが設定されていません（APIConfig.swift）")
+            // 開発者の設定ミスでしか起きないので、Debug ビルドではここで止めて気づけるようにする
+            assertionFailure("楽天アプリIDが設定されていません（APIConfig.swift）")
             throw RakutenCosmeticAPIError.missingApplicationId
         }
         guard !APIConfig.rakutenAccessKey.isEmpty else {
+            print("楽天API 設定エラー: 楽天アクセスキーが設定されていません（APIConfig.swift）")
+            assertionFailure("楽天アクセスキーが設定されていません（APIConfig.swift）")
             throw RakutenCosmeticAPIError.missingAccessKey
         }
 
@@ -77,6 +78,8 @@ struct RakutenCosmeticAPI {
         components?.queryItems = queryItems
 
         guard let url = components?.url else {
+            print("楽天API エラー: 検索URLの組み立てに失敗しました")
+            assertionFailure("検索URLの組み立てに失敗しました")
             throw RakutenCosmeticAPIError.invalidURL
         }
 
@@ -95,7 +98,7 @@ struct RakutenCosmeticAPI {
             throw RakutenCosmeticAPIError.requestFailed
         }
 
-        // 400/403 などはボディに楽天のエラー内容が入っているので、それを表示に使う。
+        // 400/403 などはボディに楽天のエラー内容が入っているので、それをログに出す（画面には出さない）。
         if let http = response as? HTTPURLResponse, !(200..<300).contains(http.statusCode) {
             let apiError = try? JSONDecoder().decode(RakutenErrorResponse.self, from: data)
             print("楽天API エラー: \(http.statusCode) \(apiError?.error ?? "") \(apiError?.errorDescription ?? "")")
