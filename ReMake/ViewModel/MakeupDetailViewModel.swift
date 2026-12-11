@@ -24,20 +24,19 @@ final class MakeupDetailViewModel: ObservableObject {
     }
 
     @Published var imageIndex = 0
-    @Published var selectedItems: [SelectionType: String] = [:]
+    @Published var selectedItems: [SelectionType: [CosmeticLabelItem]] = [:]
 
     init(record: MakeupRecord) {
-        selectedItems = record.selectedItems.reduce(into: [:]) { result, item in
-            guard let selection = SelectionType(rawValue: item.key) else { return }
-            result[selection] = item.value
+        for selection in SelectionType.allCases {
+            let items = record.items(forSlot: selection.rawValue)
+            if !items.isEmpty {
+                selectedItems[selection] = items.map(CosmeticLabelItem.init(item:))
+            }
         }
     }
 
-    func values(for selection: SelectionType) -> [String] {
-        guard let value = selectedItems[selection], !value.isEmpty else {
-            return []
-        }
-        return value.components(separatedBy: ", ")
+    func values(for selection: SelectionType) -> [CosmeticLabelItem] {
+        selectedItems[selection] ?? []
     }
 
     func title(for selection: SelectionType) -> String {

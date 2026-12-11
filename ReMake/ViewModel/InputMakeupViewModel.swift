@@ -32,13 +32,16 @@ final class InputMakeupViewModel: ObservableObject {
     @Published var showPickerSheet = false
     @Published var sheetTitle = ""
     @Published var currentSelection: SelectionType?
-    @Published var selectedItemLists: [SelectionType: [String]] = [:]
+    /// 枠ごとに選んだコスメ（選んだ順）。名前の文字列ではなく Cosmetic そのものを持つ。
+    @Published var selectedItemLists: [SelectionType: [Cosmetic]] = [:]
     @Published var tempFaceImageData: Data?
     @Published var tempEyeImageData: Data?
 
-    private var selectedValues: [SelectionType: String] = [:]
+    /// ピッカーで今選ばれているコスメ（「完了」を押すまでは selectedItemLists に入らない）
+    private var selectedValues: [SelectionType: Cosmetic] = [:]
 
-    func pickerOptions(from cosmetics: [Cosmetic]) -> [String] {
+    /// 今開いている枠で選べるコスメ。登録が無ければ空配列。
+    func pickerOptions(from cosmetics: [Cosmetic]) -> [Cosmetic] {
         guard let currentSelection else { return [] }
 
         let categories: [String]
@@ -49,42 +52,38 @@ final class InputMakeupViewModel: ObservableObject {
             categories = [categoryTitle(for: currentSelection)]
         }
 
-        let filtered = cosmetics
-            .filter { categories.contains($0.category) }
-            .map { $0.listProduct }
-
-        return filtered.isEmpty ? ["（登録されたコスメがありません）"] : filtered
+        return cosmetics.filter { categories.contains($0.category) }
     }
 
-    func selectedValue(for selection: SelectionType) -> String {
-        selectedValues[selection] ?? ""
+    func selectedValue(for selection: SelectionType) -> Cosmetic? {
+        selectedValues[selection]
     }
 
-    func setSelectedValue(_ value: String, for selection: SelectionType) {
+    func setSelectedValue(_ value: Cosmetic?, for selection: SelectionType) {
         selectedValues[selection] = value
     }
 
-    func selectedValueBinding(for selection: SelectionType) -> Binding<String> {
+    func selectedValueBinding(for selection: SelectionType) -> Binding<Cosmetic?> {
         Binding(
             get: { self.selectedValue(for: selection) },
             set: { self.setSelectedValue($0, for: selection) }
         )
     }
 
-    func currentSelectionBinding() -> Binding<String> {
+    func currentSelectionBinding() -> Binding<Cosmetic?> {
         guard let currentSelection else {
-            return .constant("")
+            return .constant(nil)
         }
         return selectedValueBinding(for: currentSelection)
     }
 
     func addSelectedValue() {
         guard let currentSelection else { return }
-        let newValue = selectedValue(for: currentSelection)
-        guard !newValue.isEmpty else { return }
+        guard let newValue = selectedValue(for: currentSelection) else { return }
 
         var values = selectedItemLists[currentSelection] ?? []
-        if !values.contains(newValue) {
+        // 同じ名前の別コスメも区別できるよう、名前ではなくオブジェクトの同一性で比べる
+        if !values.contains(where: { $0.persistentModelID == newValue.persistentModelID }) {
             values.append(newValue)
             selectedItemLists[currentSelection] = values
         }
@@ -93,11 +92,8 @@ final class InputMakeupViewModel: ObservableObject {
     func setPicker(selection: SelectionType, title: String, cosmetics: [Cosmetic]) {
         currentSelection = selection
         sheetTitle = title
-        if selectedValues[selection] == nil || selectedValues[selection]!.isEmpty {
-            let options = pickerOptions(from: cosmetics)
-            if let first = options.first, first != "（登録されたコスメがありません）" {
-                selectedValues[selection] = first
-            }
+        if selectedValues[selection] == nil {
+            selectedValues[selection] = pickerOptions(from: cosmetics).first
         }
         showPickerSheet = true
     }
@@ -110,11 +106,15 @@ final class InputMakeupViewModel: ObservableObject {
             faceImageData: tempFaceImageData,
             eyeImageData: tempEyeImageData
         )
-        record.selectedItems = selectedItemLists.reduce(into: [:]) { result, item in
-            result[item.key.rawValue] = item.value.joined(separator: ", ")
-        }
-
         context.insert(record)
+        // 枠ごとに、選んだ順番で MakeupItem を作って記録とコスメの両方につなぐ
+        for (selection, cosmetics) in selectedItemLists {
+            for (order, cosmetic) in cosmetics.enumerated() {
+                let item = MakeupItem(slot: selection.rawValue, order: order, cosmetic: cosmetic)
+                context.insert(item)
+                record.items.append(item)
+            }
+        }
         do {
             try context.save()
         } catch {

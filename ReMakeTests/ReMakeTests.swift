@@ -5,13 +5,195 @@
 //  Created by maho hayashi on 2025/06/04.
 //
 
+import Foundation
+import SwiftData
 import Testing
 @testable import ReMake
 
-struct ReMakeTests {
+// MARK: - ヘルパー
 
-    @Test func example() async throws {
-        // Write your test here and use APIs like `#expect(...)` to check expected conditions.
+private func makeInMemoryContainer() throws -> ModelContainer {
+    try ModelContainer(
+        for: Schema(versionedSchema: ReMakeSchemaV2.self),
+        configurations: ModelConfiguration(isStoredInMemoryOnly: true)
+    )
+}
+
+private func makeTemporaryStoreURL() -> URL {
+    FileManager.default.temporaryDirectory
+        .appendingPathComponent("ReMakeTests-\(UUID().uuidString)")
+        .appendingPathExtension("store")
+}
+
+// MARK: - メイク記録とコスメのリレーション（Issue #40）
+
+@MainActor
+struct MakeupRelationshipTests {
+
+    @Test func saveMakeupLinksItemsToCosmeticsInSelectedOrder() throws {
+        let container = try makeInMemoryContainer()
+        let context = container.mainContext
+        let tint = Cosmetic(brand: "ロムアンド", product: "ティント", color: "06", category: "リップ")
+        let gloss = Cosmetic(brand: "キャンメイク", product: "グロス", color: "01", category: "リップ")
+        let primer = Cosmetic(brand: "ラロッシュポゼ", product: "下地", color: "", category: "化粧下地")
+        [tint, gloss, primer].forEach(context.insert)
+        try context.save()
+
+        let viewModel = InputMakeupViewModel()
+        viewModel.makeName = "春メイク"
+        viewModel.selectedItemLists = [.lip: [gloss, tint], .base: [primer]]
+        viewModel.saveMakeup(to: context)
+
+        let record = try #require(try context.fetch(FetchDescriptor<MakeupRecord>()).first)
+        #expect(record.items(forSlot: "lip").map(\.cosmetic) == [gloss, tint])
+        #expect(record.items(forSlot: "base").map(\.cosmetic) == [primer])
+        #expect(tint.makeupItems.map(\.record) == [record])
     }
 
+    @Test func cosmeticsWithSameNameAreKeptSeparate() throws {
+        let container = try makeInMemoryContainer()
+        let context = container.mainContext
+        let first = Cosmetic(brand: "ロムアンド", product: "ティント", color: "06", category: "リップ")
+        let second = Cosmetic(brand: "ロムアンド", product: "ティント", color: "06", category: "リップ")
+        [first, second].forEach(context.insert)
+        try context.save()
+
+        let viewModel = InputMakeupViewModel()
+        viewModel.setPicker(selection: .lip, title: "リップを選択", cosmetics: [first, second])
+        viewModel.setSelectedValue(first, for: .lip)
+        viewModel.addSelectedValue()
+        viewModel.setSelectedValue(second, for: .lip)
+        viewModel.addSelectedValue()
+
+        #expect(viewModel.selectedItemLists[.lip] == [first, second])
+    }
+
+    @Test func deletingCosmeticKeepsItemWithSavedName() throws {
+        let container = try makeInMemoryContainer()
+        let context = container.mainContext
+        let tint = Cosmetic(brand: "ロムアンド", product: "ティント", color: "06", category: "リップ")
+        let record = MakeupRecord(name: "春メイク", comment: "", url: "")
+        context.insert(tint)
+        context.insert(record)
+        let item = MakeupItem(slot: "lip", order: 0, cosmetic: tint)
+        context.insert(item)
+        record.items.append(item)
+        try context.save()
+
+        context.delete(tint)
+        try context.save()
+
+        let saved = try #require(record.items(forSlot: "lip").first)
+        #expect(saved.cosmetic == nil)
+        #expect(saved.displayName == "ロムアンド ティント 06")
+    }
+
+    @Test func deletingRecordAlsoDeletesItemsButNotCosmetics() throws {
+        let container = try makeInMemoryContainer()
+        let context = container.mainContext
+        let tint = Cosmetic(brand: "ロムアンド", product: "ティント", color: "06", category: "リップ")
+        let record = MakeupRecord(name: "春メイク", comment: "", url: "")
+        context.insert(tint)
+        context.insert(record)
+        let item = MakeupItem(slot: "lip", order: 0, cosmetic: tint)
+        context.insert(item)
+        record.items.append(item)
+        try context.save()
+
+        context.delete(record)
+        try context.save()
+
+        #expect(try context.fetchCount(FetchDescriptor<MakeupItem>()) == 0)
+        #expect(try context.fetchCount(FetchDescriptor<Cosmetic>()) == 1)
+        #expect(tint.makeupItems.isEmpty)
+    }
+
+    @Test func displayNameFollowsCosmeticChanges() throws {
+        let container = try makeInMemoryContainer()
+        let context = container.mainContext
+        let tint = Cosmetic(brand: "ロムアンド", product: "ティント", color: "06", category: "リップ")
+        context.insert(tint)
+        let item = MakeupItem(slot: "lip", order: 0, cosmetic: tint)
+        context.insert(item)
+
+        tint.color = "07"
+
+        #expect(item.displayName == "ロムアンド ティント 07")
+    }
+}
+
+// MARK: - V1（文字列）→ V2（リレーション）の移行
+
+@MainActor
+struct LegacyMigrationTests {
+
+    @Test func converterLinksMatchingNamesAndKeepsUnknownNames() throws {
+        let container = try makeInMemoryContainer()
+        let context = container.mainContext
+        let tint = Cosmetic(brand: "ロムアンド", product: "ティント", color: "06", category: "リップ")
+        let gloss = Cosmetic(brand: "キャンメイク", product: "グロス", color: "01", category: "リップ")
+        [tint, gloss].forEach(context.insert)
+
+        let items = LegacySelectedItemsConverter.makeItems(
+            from: ["lip": "キャンメイク グロス 01, 削除済みのリップ, ロムアンド ティント 06"],
+            cosmetics: [tint, gloss]
+        )
+
+        #expect(items.map(\.slot) == ["lip", "lip", "lip"])
+        #expect(items.map(\.order) == [0, 1, 2])
+        #expect(items.map(\.cosmetic) == [gloss, nil, tint])
+        #expect(items.map(\.displayName) == ["キャンメイク グロス 01", "削除済みのリップ", "ロムアンド ティント 06"])
+    }
+
+    /// 実際のアプリと同じく「バージョン指定なしで作ったストア」から V2 へ移行できることを確かめる
+    @Test func migratesUnversionedV1StoreOnDisk() throws {
+        let url = makeTemporaryStoreURL()
+        defer {
+            for suffix in ["", "-shm", "-wal"] {
+                try? FileManager.default.removeItem(at: URL(fileURLWithPath: url.path + suffix))
+            }
+        }
+
+        let recordID: UUID
+        do {
+            // 移行前: 以前の ReMakeApp と同じく、モデルを直接並べてストアを作る
+            let v1 = try ModelContainer(
+                for: ReMakeSchemaV1.Cosmetic.self, ReMakeSchemaV1.MakeupRecord.self,
+                configurations: ModelConfiguration(url: url)
+            )
+            let context = ModelContext(v1)
+            context.insert(ReMakeSchemaV1.Cosmetic(brand: "ロムアンド", product: "ティント", color: "06", category: "リップ"))
+            context.insert(ReMakeSchemaV1.Cosmetic(brand: "キャンメイク", product: "グロス", color: "01", category: "リップ"))
+            context.insert(ReMakeSchemaV1.Cosmetic(brand: "ラロッシュポゼ", product: "下地", color: "", category: "化粧下地"))
+            let record = ReMakeSchemaV1.MakeupRecord(name: "春メイク", comment: "ピンク", url: "")
+            record.selectedItems = [
+                "lip": "キャンメイク グロス 01, ロムアンド ティント 06",
+                "base": "ラロッシュポゼ 下地",
+                "cheek": "削除済みのチーク"
+            ]
+            context.insert(record)
+            try context.save()
+            recordID = record.id
+        }
+
+        // 移行後: アプリと同じ設定で開く
+        let v2 = try ModelContainer(
+            for: Schema(versionedSchema: ReMakeSchemaV2.self),
+            migrationPlan: ReMakeMigrationPlan.self,
+            configurations: ModelConfiguration(url: url)
+        )
+        let context = ModelContext(v2)
+        let records = try context.fetch(FetchDescriptor<MakeupRecord>())
+        let record = try #require(records.first)
+
+        #expect(records.count == 1)
+        #expect(record.id == recordID)
+        #expect(record.name == "春メイク")
+        #expect(try context.fetchCount(FetchDescriptor<Cosmetic>()) == 3)
+        #expect(record.items(forSlot: "lip").map(\.displayName) == ["キャンメイク グロス 01", "ロムアンド ティント 06"])
+        #expect(record.items(forSlot: "lip").allSatisfy { $0.cosmetic != nil })
+        #expect(record.items(forSlot: "base").first?.cosmetic?.category == "化粧下地")
+        #expect(record.items(forSlot: "cheek").first?.cosmetic == nil)
+        #expect(record.items(forSlot: "cheek").first?.displayName == "削除済みのチーク")
+    }
 }
