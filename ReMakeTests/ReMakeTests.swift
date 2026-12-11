@@ -197,3 +197,26 @@ struct LegacyMigrationTests {
         #expect(record.items(forSlot: "cheek").first?.displayName == "削除済みのチーク")
     }
 }
+
+// MARK: - 楽天検索のエラー表示（Issue #42）
+
+struct RakutenErrorMessageTests {
+    /// 画面に出す文言には、ステータスコードや楽天の英語のメッセージを含めない
+    @Test func serverErrorMessageHidesStatusCodeAndRakutenMessage() {
+        let error = RakutenCosmeticAPIError.serverError(statusCode: 400, message: "keyword is not valid")
+        #expect(error.errorDescription == "検索に失敗しました。")
+    }
+
+    @Test func serverErrorMessageWithoutRakutenMessage() {
+        let error = RakutenCosmeticAPIError.serverError(statusCode: 503, message: nil)
+        #expect(error.errorDescription == "検索に失敗しました。")
+    }
+
+    /// 設定ミスなどの内部的な原因（ファイル名など）も画面には出さない
+    @Test func configurationErrorsShowGenericMessage() {
+        let errors: [RakutenCosmeticAPIError] = [.missingApplicationId, .missingAccessKey, .invalidURL]
+        for error in errors {
+            #expect(error.errorDescription == "検索に失敗しました。")
+        }
+    }
+}
