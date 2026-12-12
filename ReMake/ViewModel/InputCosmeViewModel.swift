@@ -52,7 +52,7 @@ final class InputCosmeViewModel: ObservableObject {
         brand: String,
         product: String,
         color: String,
-        category: String,
+        category: CosmeticCategory,
         imageURL: String?,
         to context: ModelContext,
         existingCosmetics: [Cosmetic]
@@ -61,7 +61,8 @@ final class InputCosmeViewModel: ObservableObject {
             brand: brand,
             product: product,
             color: color,
-            category: category,
+            // 保存する値は今までどおり String（スキーマを変えないため）
+            category: category.rawValue,
             imageURL: imageURL
         )
         context.insert(cosmetic)
