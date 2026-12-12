@@ -22,6 +22,34 @@ final class InputMakeupViewModel: ObservableObject {
         case eyeshadow
         case eyeliner
         case colorlense
+
+        /// この枠のピッカーで選べるコスメのカテゴリ。
+        /// ベースだけは化粧下地・ファンデーション・コンシーラーの3カテゴリにまたがる。
+        var categories: [CosmeticCategory] {
+            switch self {
+            case .eye:
+                // 画面からは使っていない枠。対応するカテゴリが無いので何も選べない。
+                return []
+            case .lip:
+                return [.lip]
+            case .highlight:
+                return [.highlight]
+            case .eyebrow:
+                return [.eyebrow]
+            case .base:
+                return [.primer, .foundation, .concealer]
+            case .cheek:
+                return [.cheek]
+            case .mascara:
+                return [.mascara]
+            case .eyeshadow:
+                return [.eyeshadow]
+            case .eyeliner:
+                return [.eyeliner]
+            case .colorlense:
+                return [.colorContact]
+            }
+        }
     }
 
     @Published var makeName = ""
@@ -44,15 +72,11 @@ final class InputMakeupViewModel: ObservableObject {
     func pickerOptions(from cosmetics: [Cosmetic]) -> [Cosmetic] {
         guard let currentSelection else { return [] }
 
-        let categories: [String]
-        switch currentSelection {
-        case .base:
-            categories = ["化粧下地", "ファンデーション", "コンシーラー"]
-        default:
-            categories = [categoryTitle(for: currentSelection)]
+        let categories = currentSelection.categories
+        return cosmetics.filter { cosmetic in
+            guard let category = cosmetic.categoryKind else { return false }
+            return categories.contains(category)
         }
-
-        return cosmetics.filter { categories.contains($0.category) }
     }
 
     func selectedValue(for selection: SelectionType) -> Cosmetic? {
@@ -167,31 +191,6 @@ final class InputMakeupViewModel: ObservableObject {
             return "アイシャドウ"
         case .eyeliner:
             return "アイライン"
-        case .colorlense:
-            return "カラコン"
-        }
-    }
-
-    private func categoryTitle(for selection: SelectionType) -> String {
-        switch selection {
-        case .eye:
-            return "アイ"
-        case .lip:
-            return "リップ"
-        case .highlight:
-            return "ハイライト・シェーディング"
-        case .eyebrow:
-            return "アイブロウ"
-        case .base:
-            return ""
-        case .cheek:
-            return "チーク"
-        case .mascara:
-            return "マスカラ"
-        case .eyeshadow:
-            return "アイシャドウ"
-        case .eyeliner:
-            return "アイライナー"
         case .colorlense:
             return "カラコン"
         }
