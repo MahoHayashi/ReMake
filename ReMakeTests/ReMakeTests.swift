@@ -220,3 +220,76 @@ struct RakutenErrorMessageTests {
         }
     }
 }
+
+// MARK: - コスメのカテゴリ（Issue #44）
+
+@MainActor
+struct CosmeticCategoryTests {
+
+    /// rawValue は保存済みの Cosmetic.category と一致させる必要があるので、うっかり変えたら気づけるようにする
+    @Test func rawValuesMatchSavedCategoryStrings() {
+        #expect(CosmeticCategory.allCases.map(\.rawValue) == [
+            "化粧下地", "ファンデーション", "コンシーラー", "チーク", "ハイライト・シェーディング",
+            "アイシャドウ", "アイライナー", "マスカラ", "カラコン", "アイブロウ", "リップ"
+        ])
+    }
+
+    @Test func categoryKindConvertsSavedString() {
+        let lip = Cosmetic(brand: "ロムアンド", product: "ティント", color: "06", category: "リップ")
+        let unknown = Cosmetic(brand: "ブランド", product: "商品", color: "", category: "ネイル")
+        #expect(lip.categoryKind == .lip)
+        #expect(unknown.categoryKind == nil)
+    }
+
+    @Test func baseSlotOffersPrimerFoundationAndConcealer() throws {
+        let container = try makeInMemoryContainer()
+        let context = container.mainContext
+        let primer = Cosmetic(brand: "A", product: "下地", color: "", category: "化粧下地")
+        let foundation = Cosmetic(brand: "B", product: "ファンデ", color: "", category: "ファンデーション")
+        let concealer = Cosmetic(brand: "C", product: "コンシーラー", color: "", category: "コンシーラー")
+        let lip = Cosmetic(brand: "D", product: "ティント", color: "", category: "リップ")
+        let cosmetics = [primer, foundation, concealer, lip]
+        cosmetics.forEach(context.insert)
+
+        let viewModel = InputMakeupViewModel()
+        viewModel.currentSelection = .base
+        #expect(viewModel.pickerOptions(from: cosmetics) == [primer, foundation, concealer])
+
+        viewModel.currentSelection = .lip
+        #expect(viewModel.pickerOptions(from: cosmetics) == [lip])
+    }
+
+    @Test func pickerSkipsCosmeticsWithUnknownCategory() throws {
+        let container = try makeInMemoryContainer()
+        let context = container.mainContext
+        let unknown = Cosmetic(brand: "A", product: "B", color: "", category: "アイシャドー")
+        context.insert(unknown)
+
+        let viewModel = InputMakeupViewModel()
+        viewModel.currentSelection = .eyeshadow
+        #expect(viewModel.pickerOptions(from: [unknown]).isEmpty)
+    }
+
+    /// すべての枠（.eye を除く）に、選べるカテゴリが1つ以上ある
+    @Test func everyUsedSlotHasCategories() {
+        for selection in InputMakeupViewModel.SelectionType.allCases where selection != .eye {
+            #expect(!selection.categories.isEmpty, "\(selection) に選べるカテゴリがありません")
+        }
+    }
+
+    @Test func cosmeManagementSectionsFollowCategoryOrder() throws {
+        let container = try makeInMemoryContainer()
+        let context = container.mainContext
+        let cheek = Cosmetic(brand: "A", product: "チーク", color: "", category: "チーク")
+        let unknown = Cosmetic(brand: "B", product: "ネイル", color: "", category: "ネイル")
+        [cheek, unknown].forEach(context.insert)
+
+        let viewModel = InputCosmeViewModel()
+        #expect(viewModel.sections.map(\.category) == CosmeticCategory.allCases)
+
+        viewModel.updateSections(from: [cheek, unknown])
+        let cheekSection = try #require(viewModel.sections.first { $0.category == .cheek })
+        #expect(cheekSection.items.map(\.id) == [cheek.id])
+        #expect(viewModel.sections.flatMap(\.items).count == 1)
+    }
+}

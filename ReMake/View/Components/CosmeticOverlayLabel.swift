@@ -96,7 +96,7 @@ struct CosmeticOverlayLabel: View {
 
 #Preview {
     CosmeticOverlayLabel(title: "リップ", items: [
-        CosmeticLabelItem(cosmetic: Cosmetic(brand: "キャンメイク", product: "", color: "01", category: "リップ")),
-        CosmeticLabelItem(cosmetic: Cosmetic(brand: "ロムアンド", product: "", color: "12", category: "リップ"))
+        CosmeticLabelItem(cosmetic: Cosmetic(brand: "キャンメイク", product: "", color: "01", category: CosmeticCategory.lip.rawValue)),
+        CosmeticLabelItem(cosmetic: Cosmetic(brand: "ロムアンド", product: "", color: "12", category: CosmeticCategory.lip.rawValue))
     ])
 }

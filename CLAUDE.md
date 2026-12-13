@@ -56,10 +56,12 @@ some Views still holding logic.
   read via `record.items(forSlot:)`), and `name` (a snapshot of `listProduct` at save
   time). Deleting a record cascades its items; deleting a cosmetic nullifies
   `item.cosmetic`, and `displayName` falls back to the snapshot.
-- **Category strings filter the picker.** `Cosmetic.category` is a free-form `String` (e.g. "化粧下地", "リップ", "アイシャドウ"). Makeup input filters
-  cosmetics by matching these category strings. The canonical category list lives in
-  `InputCosmeViewModel.sections`. The `base` selection type intentionally spans three
-  categories: `["化粧下地", "ファンデーション", "コンシーラー"]`.
+- **Categories are the `CosmeticCategory` enum** (`ReMake/Model/CosmeticCategory.swift`),
+  the canonical list; its declaration order is the display order. `Cosmetic.category` is
+  still persisted as a `String` (the enum's `rawValue`, e.g. "化粧下地") so no schema change
+  was needed — read it via `cosmetic.categoryKind`, and never change a `rawValue` or saved
+  cosmetics stop matching. Which categories each slot's picker offers is
+  `SelectionType.categories`; `base` intentionally spans `[.primer, .foundation, .concealer]`.
 - **`SelectionType` enum is duplicated** in both `InputMakeupViewModel` and
   `MakeupDetailViewModel`, with **slightly different Japanese display titles** per
   context. Its `rawValue`s are persisted in `MakeupItem.slot` (and `CompareMakeupView`
