@@ -58,7 +58,7 @@ final class MakeupDetailViewModel: ObservableObject {
         case .eyeshadow:
             return "アイシャドウ"
         case .eyeliner:
-            return "アイライナー"
+            return "アイライン"
         case .colorlense:
             return "カラコン"
         }
