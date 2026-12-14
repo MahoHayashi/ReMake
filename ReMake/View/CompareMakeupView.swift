@@ -67,7 +67,7 @@ struct CompareMakeupView: View {
                                     .offset(x: 0, y: 90)
                             }
                             if let highlight = labelItems(of: record, slot: "highlight") {
-                                CosmeticOverlayLabel(title: "ハイライト", items: highlight, showsImages: false)
+                                CosmeticOverlayLabel(title: "ハイライト・シェーディング", items: highlight, showsImages: false)
                                     .offset(x: 40, y: -50)
                             }
                             if let eyebrow = labelItems(of: record, slot: "eyebrow") {

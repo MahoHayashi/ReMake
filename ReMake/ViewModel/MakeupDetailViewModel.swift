@@ -46,7 +46,7 @@ final class MakeupDetailViewModel: ObservableObject {
         case .lip:
             return "リップ"
         case .highlight:
-            return "ハイライト"
+            return "ハイライト・シェーディング"
         case .eyebrow:
             return "アイブロウ"
         case .base:
