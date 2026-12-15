@@ -52,7 +52,7 @@ struct InputMakeupView: View {
                             // Example for .lip
                             VStack(spacing: 0) {
                                 if let values = viewModel.selectedItemLists[.lip] {
-                                    CosmeticOverlayLabel(title: SelectionType.lip.title, items: values.map(CosmeticLabelItem.init(cosmetic:)), showsBackground: true)
+                                    CosmeticOverlayLabel(title: SelectionType.lip.title, items: values.map(CosmeticLabelItem.init(cosmetic:)), showsBackground: true, onItemTap: { viewModel.requestRemoval(of: $0.id, from: .lip) })
                                         .offset(y: -20)
                                 }
                                 Button(action: {
@@ -68,7 +68,7 @@ struct InputMakeupView: View {
 
                             VStack(spacing: 0) {
                                 if let values = viewModel.selectedItemLists[.highlight] {
-                                    CosmeticOverlayLabel(title: SelectionType.highlight.title, items: values.map(CosmeticLabelItem.init(cosmetic:)), showsBackground: true)
+                                    CosmeticOverlayLabel(title: SelectionType.highlight.title, items: values.map(CosmeticLabelItem.init(cosmetic:)), showsBackground: true, onItemTap: { viewModel.requestRemoval(of: $0.id, from: .highlight) })
                                         .offset(y: -20)
                                 }
                                 Button(action: {
@@ -84,7 +84,7 @@ struct InputMakeupView: View {
 
                             VStack(spacing: 0) {
                                 if let values = viewModel.selectedItemLists[.eyebrow] {
-                                    CosmeticOverlayLabel(title: SelectionType.eyebrow.title, items: values.map(CosmeticLabelItem.init(cosmetic:)), showsBackground: true)
+                                    CosmeticOverlayLabel(title: SelectionType.eyebrow.title, items: values.map(CosmeticLabelItem.init(cosmetic:)), showsBackground: true, onItemTap: { viewModel.requestRemoval(of: $0.id, from: .eyebrow) })
                                         .offset(y: -20)
                                 }
                                 Button(action: {
@@ -145,7 +145,7 @@ struct InputMakeupView: View {
 
                             VStack(spacing: 0) {
                                 if let values = viewModel.selectedItemLists[.base] {
-                                    CosmeticOverlayLabel(title: SelectionType.base.title, items: values.map(CosmeticLabelItem.init(cosmetic:)), showsBackground: true)
+                                    CosmeticOverlayLabel(title: SelectionType.base.title, items: values.map(CosmeticLabelItem.init(cosmetic:)), showsBackground: true, onItemTap: { viewModel.requestRemoval(of: $0.id, from: .base) })
                                         .offset(y: -20)
                                 }
                                 Button(action: {
@@ -161,7 +161,7 @@ struct InputMakeupView: View {
 
                             VStack(spacing: 0) {
                                 if let values = viewModel.selectedItemLists[.cheek] {
-                                    CosmeticOverlayLabel(title: SelectionType.cheek.title, items: values.map(CosmeticLabelItem.init(cosmetic:)), showsBackground: true)
+                                    CosmeticOverlayLabel(title: SelectionType.cheek.title, items: values.map(CosmeticLabelItem.init(cosmetic:)), showsBackground: true, onItemTap: { viewModel.requestRemoval(of: $0.id, from: .cheek) })
                                         .offset(y: -20)
                                 }
                                 Button(action: {
@@ -178,7 +178,7 @@ struct InputMakeupView: View {
                             ZStack {
                                 VStack(spacing: 0) {
                                     if let values = viewModel.selectedItemLists[.eyeshadow] {
-                                        CosmeticOverlayLabel(title: SelectionType.eyeshadow.title, items: values.map(CosmeticLabelItem.init(cosmetic:)), showsBackground: true)
+                                        CosmeticOverlayLabel(title: SelectionType.eyeshadow.title, items: values.map(CosmeticLabelItem.init(cosmetic:)), showsBackground: true, onItemTap: { viewModel.requestRemoval(of: $0.id, from: .eyeshadow) })
                                             .offset(y: -30)
                                     }
                                     Button(action: {
@@ -239,7 +239,7 @@ struct InputMakeupView: View {
 
                                 VStack(spacing: 0) {
                                     if let values = viewModel.selectedItemLists[.mascara] {
-                                        CosmeticOverlayLabel(title: SelectionType.mascara.title, items: values.map(CosmeticLabelItem.init(cosmetic:)), showsBackground: true)
+                                        CosmeticOverlayLabel(title: SelectionType.mascara.title, items: values.map(CosmeticLabelItem.init(cosmetic:)), showsBackground: true, onItemTap: { viewModel.requestRemoval(of: $0.id, from: .mascara) })
                                             .offset(y: -30)
                                     }
                                     Button(action: {
@@ -255,7 +255,7 @@ struct InputMakeupView: View {
 
                                 VStack(spacing: 0) {
                                     if let values = viewModel.selectedItemLists[.colorlense] {
-                                        CosmeticOverlayLabel(title: SelectionType.colorlense.title, items: values.map(CosmeticLabelItem.init(cosmetic:)), showsBackground: true)
+                                        CosmeticOverlayLabel(title: SelectionType.colorlense.title, items: values.map(CosmeticLabelItem.init(cosmetic:)), showsBackground: true, onItemTap: { viewModel.requestRemoval(of: $0.id, from: .colorlense) })
                                             .offset(y: -30)
                                     }
                                     Button(action: {
@@ -271,7 +271,7 @@ struct InputMakeupView: View {
 
                                 VStack(spacing: 0) {
                                     if let values = viewModel.selectedItemLists[.eyeliner] {
-                                        CosmeticOverlayLabel(title: SelectionType.eyeliner.title, items: values.map(CosmeticLabelItem.init(cosmetic:)), showsBackground: true)
+                                        CosmeticOverlayLabel(title: SelectionType.eyeliner.title, items: values.map(CosmeticLabelItem.init(cosmetic:)), showsBackground: true, onItemTap: { viewModel.requestRemoval(of: $0.id, from: .eyeliner) })
                                             .offset(y: -30)
                                     }
                                     Button(action: {
@@ -398,6 +398,21 @@ struct InputMakeupView: View {
         .onChange(of: cameraViewModel.imageData) { newData in
             viewModel.updateCapturedImage(newData, type: cameraViewModel.capturedType)
         }
+        // 選んだコスメがタップされたら、外す前に確認する
+        // presenting で外す対象をボタンに直接渡すので、ダイアログが閉じる順番に関係なく正しいコスメを外せる
+        .confirmationDialog(
+            removalDialogTitle,
+            isPresented: isShowingRemovalDialog,
+            titleVisibility: .visible,
+            presenting: viewModel.pendingRemoval
+        ) { removal in
+            Button("外す", role: .destructive) {
+                viewModel.confirmRemoval(removal)
+            }
+            Button("キャンセル", role: .cancel) {
+                viewModel.cancelRemoval()
+            }
+        }
         // ナビゲーションバー右上の完了ボタン（キーボード表示中も画面外に押し出されない）
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
@@ -406,6 +421,23 @@ struct InputMakeupView: View {
                 }
             }
         }
+    }
+
+    /// 確認ダイアログの表示・非表示（閉じられたら確認待ちを取り消す）
+    private var isShowingRemovalDialog: Binding<Bool> {
+        Binding(
+            get: { viewModel.pendingRemoval != nil },
+            set: { isPresented in
+                if !isPresented {
+                    viewModel.cancelRemoval()
+                }
+            }
+        )
+    }
+
+    private var removalDialogTitle: String {
+        guard let pendingRemoval = viewModel.pendingRemoval else { return "" }
+        return "「\(pendingRemoval.cosmetic.listProduct)」を外しますか？"
     }
 
     private func save() {

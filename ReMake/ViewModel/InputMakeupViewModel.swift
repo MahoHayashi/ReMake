@@ -89,11 +89,11 @@ final class InputMakeupViewModel: ObservableObject {
         pendingRemoval = PendingRemoval(selection: selection, cosmetic: cosmetic)
     }
 
-    /// 確認ダイアログで「外す」が押されたとき
-    func confirmRemoval() {
-        guard let pendingRemoval else { return }
-        removeSelectedValue(pendingRemoval.cosmetic.persistentModelID, from: pendingRemoval.selection)
-        self.pendingRemoval = nil
+    /// 確認ダイアログで「外す」が押されたとき。
+    /// 外す対象は引数で受け取る（ダイアログが閉じて pendingRemoval が先に nil になっても外せるように）。
+    func confirmRemoval(_ removal: PendingRemoval) {
+        removeSelectedValue(removal.cosmetic.persistentModelID, from: removal.selection)
+        pendingRemoval = nil
     }
 
     /// 確認ダイアログで「キャンセル」が押されたとき、または閉じられたとき
