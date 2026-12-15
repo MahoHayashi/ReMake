@@ -293,3 +293,50 @@ struct CosmeticCategoryTests {
         #expect(viewModel.sections.flatMap(\.items).count == 1)
     }
 }
+
+// MARK: - メイク記録の枠（Issue #47）
+
+@MainActor
+struct SelectionTypeTests {
+
+    /// rawValue は保存済みの MakeupItem.slot のキーなので、うっかり変えたら気づけるようにする
+    @Test func rawValuesMatchSavedSlotKeys() {
+        #expect(SelectionType.allCases.map(\.rawValue) == [
+            "eye", "lip", "highlight", "eyebrow", "base",
+            "cheek", "mascara", "eyeshadow", "eyeliner", "colorlense"
+        ])
+    }
+
+    /// 3画面で共通の見出し
+    @Test func titlesAreSharedAcrossScreens() {
+        #expect(SelectionType.highlight.title == "ハイライト・シェーディング")
+        #expect(SelectionType.base.title == "ベースメイク")
+        #expect(SelectionType.eyeliner.title == "アイライン")
+    }
+
+    @Test func pickerSheetTitleComesFromSelectionTitle() throws {
+        let viewModel = InputMakeupViewModel()
+        viewModel.setPicker(selection: .base, cosmetics: [])
+        #expect(viewModel.sheetTitle == "ベースメイクを選択")
+    }
+
+    /// メイク入力で保存した記録が、詳細画面で同じ枠に表示される
+    @Test func detailShowsItemsSavedFromInput() throws {
+        let container = try makeInMemoryContainer()
+        let context = container.mainContext
+        let tint = Cosmetic(brand: "ロムアンド", product: "ティント", color: "06", category: "リップ")
+        let liner = Cosmetic(brand: "ラブライナー", product: "リキッド", color: "", category: "アイライナー")
+        [tint, liner].forEach(context.insert)
+
+        let input = InputMakeupViewModel()
+        input.makeName = "春メイク"
+        input.selectedItemLists = [.lip: [tint], .eyeliner: [liner]]
+        input.saveMakeup(to: context)
+
+        let record = try #require(try context.fetch(FetchDescriptor<MakeupRecord>()).first)
+        let detail = MakeupDetailViewModel(record: record)
+        #expect(detail.values(for: .lip).map(\.name) == [tint.listProduct])
+        #expect(detail.values(for: .eyeliner).map(\.name) == [liner.listProduct])
+        #expect(detail.values(for: .base).isEmpty)
+    }
+}
