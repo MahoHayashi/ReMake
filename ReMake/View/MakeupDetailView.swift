@@ -187,10 +187,16 @@ struct  MakeupDetailView: View {
         .alert("このメイクを削除しますか？", isPresented: $showDeleteAlert) {
             Button("キャンセル", role: .cancel) {}
             Button("削除", role: .destructive) {
-                modelContext.delete(record)
-                try? modelContext.save()
-                dismiss()
+                // 失敗したら画面を閉じず、アラートで知らせる
+                if viewModel.deleteRecord(record, from: modelContext) {
+                    dismiss()
+                }
             }
+        }
+        .alert("メイクを削除できませんでした", isPresented: $viewModel.showDeleteErrorAlert) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text("もう一度お試しください。")
         }
     }
 }
