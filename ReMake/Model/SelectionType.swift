@@ -12,7 +12,6 @@
 import Foundation
 
 enum SelectionType: String, CaseIterable {
-    case eye
     case lip
     case highlight
     case eyebrow
@@ -26,8 +25,6 @@ enum SelectionType: String, CaseIterable {
     /// 画面に表示する見出し（3画面共通）
     var title: String {
         switch self {
-        case .eye:
-            return "アイ"
         case .lip:
             return "リップ"
         case .highlight:
@@ -53,9 +50,6 @@ enum SelectionType: String, CaseIterable {
     /// ベースだけは化粧下地・ファンデーション・コンシーラーの3カテゴリにまたがる。
     var categories: [CosmeticCategory] {
         switch self {
-        case .eye:
-            // 画面からは使っていない枠。対応するカテゴリが無いので何も選べない。
-            return []
         case .lip:
             return [.lip]
         case .highlight:

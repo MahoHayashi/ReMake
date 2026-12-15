@@ -270,9 +270,9 @@ struct CosmeticCategoryTests {
         #expect(viewModel.pickerOptions(from: [unknown]).isEmpty)
     }
 
-    /// すべての枠（.eye を除く）に、選べるカテゴリが1つ以上ある
-    @Test func everyUsedSlotHasCategories() {
-        for selection in SelectionType.allCases where selection != .eye {
+    /// すべての枠に、選べるカテゴリが1つ以上ある
+    @Test func everySlotHasCategories() {
+        for selection in SelectionType.allCases {
             #expect(!selection.categories.isEmpty, "\(selection) に選べるカテゴリがありません")
         }
     }
@@ -302,7 +302,7 @@ struct SelectionTypeTests {
     /// rawValue は保存済みの MakeupItem.slot のキーなので、うっかり変えたら気づけるようにする
     @Test func rawValuesMatchSavedSlotKeys() {
         #expect(SelectionType.allCases.map(\.rawValue) == [
-            "eye", "lip", "highlight", "eyebrow", "base",
+            "lip", "highlight", "eyebrow", "base",
             "cheek", "mascara", "eyeshadow", "eyeliner", "colorlense"
         ])
     }
