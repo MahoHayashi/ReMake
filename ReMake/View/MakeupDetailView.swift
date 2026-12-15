@@ -53,7 +53,7 @@ struct  MakeupDetailView: View {
                         VStack(spacing: 0) {
                             let values = viewModel.values(for: .lip)
                             if !values.isEmpty {
-                                CosmeticOverlayLabel(title: viewModel.title(for: .lip), items: values, showsBackground: true, backgroundOpacity: 0.75, showsNameUnderImage: true)
+                                CosmeticOverlayLabel(title: SelectionType.lip.title, items: values, showsBackground: true, backgroundOpacity: 0.75, showsNameUnderImage: true)
                                     .offset(y: -20)
                             }
                         }
@@ -61,7 +61,7 @@ struct  MakeupDetailView: View {
                         VStack(spacing: 0) {
                             let values = viewModel.values(for: .highlight)
                             if !values.isEmpty {
-                                CosmeticOverlayLabel(title: viewModel.title(for: .highlight), items: values, showsBackground: true, backgroundOpacity: 0.75, showsNameUnderImage: true)
+                                CosmeticOverlayLabel(title: SelectionType.highlight.title, items: values, showsBackground: true, backgroundOpacity: 0.75, showsNameUnderImage: true)
                                     .offset(y: -20)
                             }
                         }
@@ -69,7 +69,7 @@ struct  MakeupDetailView: View {
                         VStack(spacing: 0) {
                             let values = viewModel.values(for: .eyebrow)
                             if !values.isEmpty {
-                                CosmeticOverlayLabel(title: viewModel.title(for: .eyebrow), items: values, showsBackground: true, backgroundOpacity: 0.75, showsNameUnderImage: true)
+                                CosmeticOverlayLabel(title: SelectionType.eyebrow.title, items: values, showsBackground: true, backgroundOpacity: 0.75, showsNameUnderImage: true)
                                     .offset(y: -20)
                             }
                         }
@@ -77,7 +77,7 @@ struct  MakeupDetailView: View {
                         VStack(spacing: 0) {
                             let values = viewModel.values(for: .base)
                             if !values.isEmpty {
-                                CosmeticOverlayLabel(title: viewModel.title(for: .base), items: values, showsBackground: true, backgroundOpacity: 0.75, showsNameUnderImage: true)
+                                CosmeticOverlayLabel(title: SelectionType.base.title, items: values, showsBackground: true, backgroundOpacity: 0.75, showsNameUnderImage: true)
                                     .offset(y: -20)
                             }
                         }
@@ -85,7 +85,7 @@ struct  MakeupDetailView: View {
                         VStack(spacing: 0) {
                             let values = viewModel.values(for: .cheek)
                             if !values.isEmpty {
-                                CosmeticOverlayLabel(title: viewModel.title(for: .cheek), items: values, showsBackground: true, backgroundOpacity: 0.75, showsNameUnderImage: true)
+                                CosmeticOverlayLabel(title: SelectionType.cheek.title, items: values, showsBackground: true, backgroundOpacity: 0.75, showsNameUnderImage: true)
                                     .offset(y: -20)
                             }
                         }
@@ -95,7 +95,7 @@ struct  MakeupDetailView: View {
                             VStack(spacing: 0) {
                                 let values = viewModel.values(for: .eyeshadow)
                                 if !values.isEmpty {
-                                    CosmeticOverlayLabel(title: viewModel.title(for: .eyeshadow), items: values, showsBackground: true, backgroundOpacity: 0.75, showsNameUnderImage: true)
+                                    CosmeticOverlayLabel(title: SelectionType.eyeshadow.title, items: values, showsBackground: true, backgroundOpacity: 0.75, showsNameUnderImage: true)
                                         .offset(y: -30)
                                 }
                             }
@@ -103,7 +103,7 @@ struct  MakeupDetailView: View {
                             VStack(spacing: 0) {
                                 let values = viewModel.values(for: .mascara)
                                 if !values.isEmpty {
-                                    CosmeticOverlayLabel(title: viewModel.title(for: .mascara), items: values, showsBackground: true, backgroundOpacity: 0.75, showsNameUnderImage: true)
+                                    CosmeticOverlayLabel(title: SelectionType.mascara.title, items: values, showsBackground: true, backgroundOpacity: 0.75, showsNameUnderImage: true)
                                         .offset(y: -30)
                                 }
                             }
@@ -111,7 +111,7 @@ struct  MakeupDetailView: View {
                             VStack(spacing: 0) {
                                 let values = viewModel.values(for: .colorlense)
                                 if !values.isEmpty {
-                                    CosmeticOverlayLabel(title: viewModel.title(for: .colorlense), items: values, showsBackground: true, backgroundOpacity: 0.75, showsNameUnderImage: true)
+                                    CosmeticOverlayLabel(title: SelectionType.colorlense.title, items: values, showsBackground: true, backgroundOpacity: 0.75, showsNameUnderImage: true)
                                         .offset(y: -30)
                                 }
                             }
@@ -119,7 +119,7 @@ struct  MakeupDetailView: View {
                             VStack(spacing: 0) {
                                 let values = viewModel.values(for: .eyeliner)
                                 if !values.isEmpty {
-                                    CosmeticOverlayLabel(title: viewModel.title(for: .eyeliner), items: values, showsBackground: true, backgroundOpacity: 0.75, showsNameUnderImage: true)
+                                    CosmeticOverlayLabel(title: SelectionType.eyeliner.title, items: values, showsBackground: true, backgroundOpacity: 0.75, showsNameUnderImage: true)
                                         .offset(y: -30)
                                 }
                             }
