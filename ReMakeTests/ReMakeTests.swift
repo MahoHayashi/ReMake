@@ -415,3 +415,151 @@ struct RemoveSelectedCosmeticTests {
         #expect(viewModel.pendingRemoval == nil)
     }
 }
+
+// MARK: - 保存・削除に失敗したとき（Issue #46）
+
+private struct SaveFailure: Error {}
+
+/// 必ず失敗する保存処理（失敗したときの動きを確かめるため）
+private let failingSaver: ContextSaver = { _ in throw SaveFailure() }
+
+@MainActor
+struct SaveFailureTests {
+
+    // MARK: メイクの保存
+
+    @Test func failedMakeupSaveKeepsInputAndRollsBack() throws {
+        let container = try makeInMemoryContainer()
+        let context = container.mainContext
+        let tint = Cosmetic(brand: "ロムアンド", product: "ティント", color: "06", category: "リップ")
+        context.insert(tint)
+        try context.save()
+
+        let viewModel = InputMakeupViewModel()
+        viewModel.saveContext = failingSaver
+        viewModel.makeName = "春メイク"
+        viewModel.selectedItemLists = [.lip: [tint]]
+
+        #expect(viewModel.saveMakeup(to: context) == false)
+        #expect(viewModel.showSaveErrorAlert)
+        // 入力内容は残っている
+        #expect(viewModel.makeName == "春メイク")
+        #expect(viewModel.selectedItemLists[.lip] == [tint])
+        // 追加しかけた記録と項目は取り消されている
+        #expect(try context.fetch(FetchDescriptor<MakeupRecord>()).isEmpty)
+        #expect(try context.fetch(FetchDescriptor<MakeupItem>()).isEmpty)
+        // 保存済みのコスメ側にも、作りかけの項目が残っていない
+        #expect(tint.makeupItems.isEmpty)
+    }
+
+    /// 失敗したあとにもう一度保存しても、記録が二重にならない（失敗し続けもしない）
+    @Test func retryAfterFailedSaveDoesNotDuplicate() throws {
+        let container = try makeInMemoryContainer()
+        let context = container.mainContext
+        let tint = Cosmetic(brand: "ロムアンド", product: "ティント", color: "06", category: "リップ")
+        context.insert(tint)
+        try context.save()
+
+        let viewModel = InputMakeupViewModel()
+        viewModel.saveContext = failingSaver
+        viewModel.makeName = "春メイク"
+        viewModel.selectedItemLists = [.lip: [tint]]
+        viewModel.saveMakeup(to: context)
+
+        viewModel.saveContext = ModelContext.defaultSaver
+        #expect(viewModel.saveMakeup(to: context))
+        #expect(try context.fetch(FetchDescriptor<MakeupRecord>()).count == 1)
+        #expect(try context.fetch(FetchDescriptor<MakeupItem>()).count == 1)
+        // 成功したら入力内容はリセットされる
+        #expect(viewModel.makeName.isEmpty)
+    }
+
+    // MARK: コスメの追加・削除
+
+    @Test func failedCosmeticAddRollsBackAndKeepsSections() throws {
+        let container = try makeInMemoryContainer()
+        let context = container.mainContext
+
+        let viewModel = InputCosmeViewModel()
+        viewModel.saveContext = failingSaver
+        let added = viewModel.addCosmetic(
+            brand: "ロムアンド", product: "ティント", color: "06",
+            category: .lip, imageURL: nil, to: context, existingCosmetics: []
+        )
+
+        #expect(added == false)
+        #expect(try context.fetch(FetchDescriptor<Cosmetic>()).isEmpty)
+        #expect(viewModel.sections.allSatisfy { $0.items.isEmpty })
+    }
+
+    @Test func failedCosmeticDeleteRollsBackAndKeepsSections() throws {
+        let container = try makeInMemoryContainer()
+        let context = container.mainContext
+        let tint = Cosmetic(brand: "ロムアンド", product: "ティント", color: "06", category: "リップ")
+        context.insert(tint)
+        try context.save()
+
+        let viewModel = InputCosmeViewModel()
+        viewModel.updateSections(from: [tint])
+        viewModel.saveContext = failingSaver
+        let lipSection = try #require(viewModel.sections.first { $0.category == .lip })
+
+        viewModel.deleteCosmetics(at: IndexSet(integer: 0), in: lipSection, from: context, cosmetics: [tint])
+
+        #expect(viewModel.showDeleteErrorAlert)
+        #expect(try context.fetch(FetchDescriptor<Cosmetic>()).count == 1)
+        let lipSectionAfter = try #require(viewModel.sections.first { $0.category == .lip })
+        #expect(lipSectionAfter.items.map(\.id) == [tint.id])
+    }
+
+    // MARK: メイクの削除
+
+    @Test func failedRecordDeleteInDetailRollsBack() throws {
+        let container = try makeInMemoryContainer()
+        let context = container.mainContext
+        let record = MakeupRecord(name: "春メイク", comment: "", url: "")
+        context.insert(record)
+        try context.save()
+
+        let viewModel = MakeupDetailViewModel(record: record)
+        viewModel.saveContext = failingSaver
+
+        #expect(viewModel.deleteRecord(record, from: context) == false)
+        #expect(viewModel.showDeleteErrorAlert)
+        #expect(try context.fetch(FetchDescriptor<MakeupRecord>()).count == 1)
+    }
+
+    @Test func failedDeleteCardKeepsCardsAndSelection() throws {
+        let container = try makeInMemoryContainer()
+        let context = container.mainContext
+        let record = MakeupRecord(name: "春メイク", comment: "", url: "")
+        context.insert(record)
+        try context.save()
+
+        let viewModel = SavedMakeListViewModel()
+        viewModel.updateCards(from: [record])
+        viewModel.selectedCardIDs = [record.id]
+        viewModel.saveContext = failingSaver
+
+        #expect(viewModel.deleteCard(record, from: context) == false)
+        #expect(viewModel.showDeleteErrorAlert)
+        #expect(viewModel.cards.map(\.id) == [record.id])
+        #expect(viewModel.selectedCardIDs == [record.id])
+        #expect(try context.fetch(FetchDescriptor<MakeupRecord>()).count == 1)
+    }
+
+    @Test func successfulDeleteCardRemovesCard() throws {
+        let container = try makeInMemoryContainer()
+        let context = container.mainContext
+        let record = MakeupRecord(name: "春メイク", comment: "", url: "")
+        context.insert(record)
+        try context.save()
+
+        let viewModel = SavedMakeListViewModel()
+        viewModel.updateCards(from: [record])
+
+        #expect(viewModel.deleteCard(record, from: context))
+        #expect(viewModel.cards.isEmpty)
+        #expect(try context.fetch(FetchDescriptor<MakeupRecord>()).isEmpty)
+    }
+}
