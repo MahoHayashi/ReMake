@@ -205,8 +205,8 @@ struct  MakeupDetailView: View {
         )
     
     dummyData.items = [
-        MakeupItem(slot: "lip", order: 0, name: "キャンメイク"),
-        MakeupItem(slot: "eyeshadow", order: 0, name: "エチュード")
+        MakeupItem(slot: SelectionType.lip.rawValue, order: 0, name: "キャンメイク"),
+        MakeupItem(slot: SelectionType.eyeshadow.rawValue, order: 0, name: "エチュード")
     ]
 
         return MakeupDetailView(record: dummyData)
