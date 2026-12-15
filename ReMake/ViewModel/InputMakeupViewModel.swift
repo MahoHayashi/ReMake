@@ -144,7 +144,13 @@ final class InputMakeupViewModel: ObservableObject {
                 record.items.append(item)
             }
         }
-        guard context.saveOrRollback(using: saveContext, label: "メイク保存") else {
+        let saved = context.saveOrRollback(using: saveContext, label: "メイク保存") {
+            // 作りかけの項目を、保存済みのコスメ側（Cosmetic.makeupItems）から外してから取り消す
+            for item in record.items {
+                item.cosmetic = nil
+            }
+        }
+        guard saved else {
             showSaveErrorAlert = true
             return false
         }
