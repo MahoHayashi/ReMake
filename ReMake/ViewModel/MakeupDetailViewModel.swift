@@ -50,7 +50,7 @@ final class MakeupDetailViewModel: ObservableObject {
         case .eyebrow:
             return "アイブロウ"
         case .base:
-            return "ベース"
+            return "ベースメイク"
         case .cheek:
             return "チーク"
         case .mascara:
