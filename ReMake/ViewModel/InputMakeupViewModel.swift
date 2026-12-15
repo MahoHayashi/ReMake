@@ -23,6 +23,11 @@ final class InputMakeupViewModel: ObservableObject {
     @Published var selectedItemLists: [SelectionType: [Cosmetic]] = [:]
     @Published var tempFaceImageData: Data?
     @Published var tempEyeImageData: Data?
+    /// メイクの保存に失敗したときのアラート（カメラ用の showAlert とは別）
+    @Published var showSaveErrorAlert = false
+
+    /// 保存処理。テストでは失敗する処理に差し替える。
+    var saveContext: ContextSaver = ModelContext.defaultSaver
 
     /// ピッカーで今選ばれているコスメ（「完了」を押すまでは selectedItemLists に入らない）
     private var selectedValues: [SelectionType: Cosmetic] = [:]
@@ -119,7 +124,10 @@ final class InputMakeupViewModel: ObservableObject {
         showPickerSheet = true
     }
 
-    func saveMakeup(to context: ModelContext) {
+    /// メイクを保存する。成功したら入力内容をリセットして true を返す。
+    /// 失敗したら追加しかけた記録を取り消し、入力内容はそのまま残してアラートを出し、false を返す。
+    @discardableResult
+    func saveMakeup(to context: ModelContext) -> Bool {
         let record = MakeupRecord(
             name: makeName,
             comment: comment,
@@ -136,13 +144,12 @@ final class InputMakeupViewModel: ObservableObject {
                 record.items.append(item)
             }
         }
-        do {
-            try context.save()
-        } catch {
-            print("保存エラー: \(error)")
-            return
+        guard context.saveOrRollback(using: saveContext, label: "メイク保存") else {
+            showSaveErrorAlert = true
+            return false
         }
         resetAfterSave()
+        return true
     }
 
     func updateCapturedImage(_ imageData: Data, type: String?) {
