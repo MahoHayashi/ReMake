@@ -72,6 +72,44 @@ final class InputMakeupViewModel: ObservableObject {
         }
     }
 
+    // MARK: - 選んだコスメを外す
+
+    /// 外すかどうかの確認待ちのコスメ（確認ダイアログの表示に使う）
+    struct PendingRemoval {
+        let selection: SelectionType
+        let cosmetic: Cosmetic
+    }
+
+    /// nil 以外のとき、確認ダイアログを表示する
+    @Published var pendingRemoval: PendingRemoval?
+
+    /// 選んだコスメがタップされたとき。すぐには外さず、確認待ちにする。
+    func requestRemoval(of id: PersistentIdentifier, from selection: SelectionType) {
+        guard let cosmetic = selectedItemLists[selection]?.first(where: { $0.persistentModelID == id }) else { return }
+        pendingRemoval = PendingRemoval(selection: selection, cosmetic: cosmetic)
+    }
+
+    /// 確認ダイアログで「外す」が押されたとき
+    func confirmRemoval() {
+        guard let pendingRemoval else { return }
+        removeSelectedValue(pendingRemoval.cosmetic.persistentModelID, from: pendingRemoval.selection)
+        self.pendingRemoval = nil
+    }
+
+    /// 確認ダイアログで「キャンセル」が押されたとき、または閉じられたとき
+    func cancelRemoval() {
+        pendingRemoval = nil
+    }
+
+    /// 指定した枠から、指定したコスメを外す。
+    /// 同じ名前の別コスメを間違えて外さないよう、名前ではなく `persistentModelID` で比べる。
+    /// 枠のコスメが0件になったら枠ごと消し、見出しのラベルも表示されないようにする。
+    func removeSelectedValue(_ id: PersistentIdentifier, from selection: SelectionType) {
+        guard var values = selectedItemLists[selection] else { return }
+        values.removeAll { $0.persistentModelID == id }
+        selectedItemLists[selection] = values.isEmpty ? nil : values
+    }
+
     func setPicker(selection: SelectionType, cosmetics: [Cosmetic]) {
         currentSelection = selection
         sheetTitle = "\(selection.title)を選択"
