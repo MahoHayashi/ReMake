@@ -59,7 +59,7 @@ struct MakeupRelationshipTests {
         try context.save()
 
         let viewModel = InputMakeupViewModel()
-        viewModel.setPicker(selection: .lip, title: "リップを選択", cosmetics: [first, second])
+        viewModel.setPicker(selection: .lip, cosmetics: [first, second])
         viewModel.setSelectedValue(first, for: .lip)
         viewModel.addSelectedValue()
         viewModel.setSelectedValue(second, for: .lip)
@@ -272,7 +272,7 @@ struct CosmeticCategoryTests {
 
     /// すべての枠（.eye を除く）に、選べるカテゴリが1つ以上ある
     @Test func everyUsedSlotHasCategories() {
-        for selection in InputMakeupViewModel.SelectionType.allCases where selection != .eye {
+        for selection in SelectionType.allCases where selection != .eye {
             #expect(!selection.categories.isEmpty, "\(selection) に選べるカテゴリがありません")
         }
     }

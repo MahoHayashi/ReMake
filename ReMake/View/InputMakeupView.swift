@@ -52,11 +52,11 @@ struct InputMakeupView: View {
                             // Example for .lip
                             VStack(spacing: 0) {
                                 if let values = viewModel.selectedItemLists[.lip] {
-                                    CosmeticOverlayLabel(title: viewModel.sectionTitle(for: .lip), items: values.map(CosmeticLabelItem.init(cosmetic:)), showsBackground: true)
+                                    CosmeticOverlayLabel(title: SelectionType.lip.title, items: values.map(CosmeticLabelItem.init(cosmetic:)), showsBackground: true)
                                         .offset(y: -20)
                                 }
                                 Button(action: {
-                                    viewModel.setPicker(selection: .lip, title: "リップを選択", cosmetics: cosmetics)
+                                    viewModel.setPicker(selection: .lip, cosmetics: cosmetics)
                                 }) {
                                     Image(systemName: "plus.circle")
                                         .resizable()
@@ -68,11 +68,11 @@ struct InputMakeupView: View {
 
                             VStack(spacing: 0) {
                                 if let values = viewModel.selectedItemLists[.highlight] {
-                                    CosmeticOverlayLabel(title: viewModel.sectionTitle(for: .highlight), items: values.map(CosmeticLabelItem.init(cosmetic:)), showsBackground: true)
+                                    CosmeticOverlayLabel(title: SelectionType.highlight.title, items: values.map(CosmeticLabelItem.init(cosmetic:)), showsBackground: true)
                                         .offset(y: -20)
                                 }
                                 Button(action: {
-                                    viewModel.setPicker(selection: .highlight, title: "ハイライト・シェーディングを選択", cosmetics: cosmetics)
+                                    viewModel.setPicker(selection: .highlight, cosmetics: cosmetics)
                                 }) {
                                     Image(systemName: "plus.circle")
                                         .resizable()
@@ -84,11 +84,11 @@ struct InputMakeupView: View {
 
                             VStack(spacing: 0) {
                                 if let values = viewModel.selectedItemLists[.eyebrow] {
-                                    CosmeticOverlayLabel(title: viewModel.sectionTitle(for: .eyebrow), items: values.map(CosmeticLabelItem.init(cosmetic:)), showsBackground: true)
+                                    CosmeticOverlayLabel(title: SelectionType.eyebrow.title, items: values.map(CosmeticLabelItem.init(cosmetic:)), showsBackground: true)
                                         .offset(y: -20)
                                 }
                                 Button(action: {
-                                    viewModel.setPicker(selection: .eyebrow, title: "アイブロウを選択", cosmetics: cosmetics)
+                                    viewModel.setPicker(selection: .eyebrow, cosmetics: cosmetics)
                                 }) {
                                     Image(systemName: "plus.circle")
                                         .resizable()
@@ -145,11 +145,11 @@ struct InputMakeupView: View {
 
                             VStack(spacing: 0) {
                                 if let values = viewModel.selectedItemLists[.base] {
-                                    CosmeticOverlayLabel(title: viewModel.sectionTitle(for: .base), items: values.map(CosmeticLabelItem.init(cosmetic:)), showsBackground: true)
+                                    CosmeticOverlayLabel(title: SelectionType.base.title, items: values.map(CosmeticLabelItem.init(cosmetic:)), showsBackground: true)
                                         .offset(y: -20)
                                 }
                                 Button(action: {
-                                    viewModel.setPicker(selection: .base, title: "ベースメイクを選択", cosmetics: cosmetics)
+                                    viewModel.setPicker(selection: .base, cosmetics: cosmetics)
                                 }) {
                                     Image(systemName: "plus.circle")
                                         .resizable()
@@ -161,11 +161,11 @@ struct InputMakeupView: View {
 
                             VStack(spacing: 0) {
                                 if let values = viewModel.selectedItemLists[.cheek] {
-                                    CosmeticOverlayLabel(title: viewModel.sectionTitle(for: .cheek), items: values.map(CosmeticLabelItem.init(cosmetic:)), showsBackground: true)
+                                    CosmeticOverlayLabel(title: SelectionType.cheek.title, items: values.map(CosmeticLabelItem.init(cosmetic:)), showsBackground: true)
                                         .offset(y: -20)
                                 }
                                 Button(action: {
-                                    viewModel.setPicker(selection: .cheek, title: "チークを選択", cosmetics: cosmetics)
+                                    viewModel.setPicker(selection: .cheek, cosmetics: cosmetics)
                                 }) {
                                     Image(systemName: "plus.circle")
                                         .resizable()
@@ -178,11 +178,11 @@ struct InputMakeupView: View {
                             ZStack {
                                 VStack(spacing: 0) {
                                     if let values = viewModel.selectedItemLists[.eyeshadow] {
-                                        CosmeticOverlayLabel(title: viewModel.sectionTitle(for: .eyeshadow), items: values.map(CosmeticLabelItem.init(cosmetic:)), showsBackground: true)
+                                        CosmeticOverlayLabel(title: SelectionType.eyeshadow.title, items: values.map(CosmeticLabelItem.init(cosmetic:)), showsBackground: true)
                                             .offset(y: -30)
                                     }
                                     Button(action: {
-                                        viewModel.setPicker(selection: .eyeshadow, title: "アイシャドウを選択", cosmetics: cosmetics)
+                                        viewModel.setPicker(selection: .eyeshadow, cosmetics: cosmetics)
                                     }) {
                                         Image(systemName: "plus.circle")
                                             .resizable()
@@ -239,11 +239,11 @@ struct InputMakeupView: View {
 
                                 VStack(spacing: 0) {
                                     if let values = viewModel.selectedItemLists[.mascara] {
-                                        CosmeticOverlayLabel(title: viewModel.sectionTitle(for: .mascara), items: values.map(CosmeticLabelItem.init(cosmetic:)), showsBackground: true)
+                                        CosmeticOverlayLabel(title: SelectionType.mascara.title, items: values.map(CosmeticLabelItem.init(cosmetic:)), showsBackground: true)
                                             .offset(y: -30)
                                     }
                                     Button(action: {
-                                        viewModel.setPicker(selection: .mascara, title: "マスカラを選択", cosmetics: cosmetics)
+                                        viewModel.setPicker(selection: .mascara, cosmetics: cosmetics)
                                     }) {
                                         Image(systemName: "plus.circle")
                                             .resizable()
@@ -255,11 +255,11 @@ struct InputMakeupView: View {
 
                                 VStack(spacing: 0) {
                                     if let values = viewModel.selectedItemLists[.colorlense] {
-                                        CosmeticOverlayLabel(title: viewModel.sectionTitle(for: .colorlense), items: values.map(CosmeticLabelItem.init(cosmetic:)), showsBackground: true)
+                                        CosmeticOverlayLabel(title: SelectionType.colorlense.title, items: values.map(CosmeticLabelItem.init(cosmetic:)), showsBackground: true)
                                             .offset(y: -30)
                                     }
                                     Button(action: {
-                                        viewModel.setPicker(selection: .colorlense, title: "カラコンを選択", cosmetics: cosmetics)
+                                        viewModel.setPicker(selection: .colorlense, cosmetics: cosmetics)
                                     }) {
                                         Image(systemName: "plus.circle")
                                             .resizable()
@@ -271,11 +271,11 @@ struct InputMakeupView: View {
 
                                 VStack(spacing: 0) {
                                     if let values = viewModel.selectedItemLists[.eyeliner] {
-                                        CosmeticOverlayLabel(title: viewModel.sectionTitle(for: .eyeliner), items: values.map(CosmeticLabelItem.init(cosmetic:)), showsBackground: true)
+                                        CosmeticOverlayLabel(title: SelectionType.eyeliner.title, items: values.map(CosmeticLabelItem.init(cosmetic:)), showsBackground: true)
                                             .offset(y: -30)
                                     }
                                     Button(action: {
-                                        viewModel.setPicker(selection: .eyeliner, title: "アイラインを選択", cosmetics: cosmetics)
+                                        viewModel.setPicker(selection: .eyeliner, cosmetics: cosmetics)
                                     }) {
                                         Image(systemName: "plus.circle")
                                             .resizable()

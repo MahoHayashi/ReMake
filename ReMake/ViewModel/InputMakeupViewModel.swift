@@ -11,47 +11,6 @@ import SwiftData
 
 @MainActor
 final class InputMakeupViewModel: ObservableObject {
-    enum SelectionType: String, CaseIterable {
-        case eye
-        case lip
-        case highlight
-        case eyebrow
-        case base
-        case cheek
-        case mascara
-        case eyeshadow
-        case eyeliner
-        case colorlense
-
-        /// この枠のピッカーで選べるコスメのカテゴリ。
-        /// ベースだけは化粧下地・ファンデーション・コンシーラーの3カテゴリにまたがる。
-        var categories: [CosmeticCategory] {
-            switch self {
-            case .eye:
-                // 画面からは使っていない枠。対応するカテゴリが無いので何も選べない。
-                return []
-            case .lip:
-                return [.lip]
-            case .highlight:
-                return [.highlight]
-            case .eyebrow:
-                return [.eyebrow]
-            case .base:
-                return [.primer, .foundation, .concealer]
-            case .cheek:
-                return [.cheek]
-            case .mascara:
-                return [.mascara]
-            case .eyeshadow:
-                return [.eyeshadow]
-            case .eyeliner:
-                return [.eyeliner]
-            case .colorlense:
-                return [.colorContact]
-            }
-        }
-    }
-
     @Published var makeName = ""
     @Published var comment = ""
     @Published var urlComment = ""
@@ -113,9 +72,9 @@ final class InputMakeupViewModel: ObservableObject {
         }
     }
 
-    func setPicker(selection: SelectionType, title: String, cosmetics: [Cosmetic]) {
+    func setPicker(selection: SelectionType, cosmetics: [Cosmetic]) {
         currentSelection = selection
-        sheetTitle = title
+        sheetTitle = "\(selection.title)を選択"
         if selectedValues[selection] == nil {
             selectedValues[selection] = pickerOptions(from: cosmetics).first
         }
@@ -169,30 +128,5 @@ final class InputMakeupViewModel: ObservableObject {
         selectedItemLists.removeAll()
         tempFaceImageData = nil
         tempEyeImageData = nil
-    }
-
-    func sectionTitle(for selection: SelectionType) -> String {
-        switch selection {
-        case .eye:
-            return "アイ"
-        case .lip:
-            return "リップ"
-        case .highlight:
-            return "ハイライト・シェーディング"
-        case .eyebrow:
-            return "アイブロウ"
-        case .base:
-            return "ベースメイク"
-        case .cheek:
-            return "チーク"
-        case .mascara:
-            return "マスカラ"
-        case .eyeshadow:
-            return "アイシャドウ"
-        case .eyeliner:
-            return "アイライン"
-        case .colorlense:
-            return "カラコン"
-        }
     }
 }
