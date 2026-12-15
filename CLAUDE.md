@@ -62,10 +62,11 @@ some Views still holding logic.
   was needed — read it via `cosmetic.categoryKind`, and never change a `rawValue` or saved
   cosmetics stop matching. Which categories each slot's picker offers is
   `SelectionType.categories`; `base` intentionally spans `[.primer, .foundation, .concealer]`.
-- **`SelectionType` enum is duplicated** in both `InputMakeupViewModel` and
-  `MakeupDetailViewModel`, with **slightly different Japanese display titles** per
-  context. Its `rawValue`s are persisted in `MakeupItem.slot` (and `CompareMakeupView`
-  hardcodes them), so changing a case's raw value breaks saved records.
+- **`SelectionType`** (`ReMake/Model/SelectionType.swift`) is the single enum for makeup
+  slots, shared by the input, detail and compare screens. Its `title` is the one display
+  heading for all three screens (the picker sheet's "〜を選択" is built from it). Its
+  `rawValue`s are persisted in `MakeupItem.slot`, so changing a case's raw value breaks
+  saved records — use the enum, never slot string literals.
 - **`Cosmetic.listProduct`** is display-only. Identity is the object itself
   (`persistentModelID`); cosmetics are deleted by `id`. Views render selections through
   `CosmeticLabelItem` (built from a `Cosmetic` or a `MakeupItem`) in `CosmeticOverlayLabel`.
