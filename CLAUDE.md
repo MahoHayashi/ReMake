@@ -84,12 +84,20 @@ into the makeup record as `faceImageData` / `eyeImageData`.
 ## Gotchas
 
 - `SavedMakeListViewModel` mirrors `@Query` results into its own `@Published cards`
-  array (via `updateCards(from:)`) so it can mutate the list optimistically on delete.
+  array (via `updateCards(from:)`). `deleteCard` removes from `cards` only after the save
+  succeeds (it is currently unused — records are deleted from `MakeupDetailView`).
   Keep this mirror in sync when changing the list flow.
 - New unit tests go in `ReMakeTests/ReMakeTests.swift`: the synced-folder exceptions in
   the pbxproj put any *other* file in that folder into the app target, not the test target.
 - Comparison mode caps selection at **2** records (`toggleSelection` shows an alert past
   2); `CompareMakeupView` expects exactly the two selected cards.
-- Error handling is inconsistent: some saves `try? context.save()` (silent), others
-  `print` on failure. When fixing save-reliability issues (the current branch theme),
-  surface errors via the existing `showAlert` published flags rather than swallowing.
+- **Saves go through `context.saveOrRollback(using:label:beforeRollback:)`**
+  (`ReMake/Model/ModelContext+SaveOrRollback.swift`), never `try? context.save()`. On
+  failure it logs, rolls back, and returns `false`; the ViewModel then sets a dedicated
+  `@Published` error flag (`showSaveErrorAlert` / `showDeleteErrorAlert` — not the existing
+  `showAlert`, which is used for camera / compare-limit alerts) and the View keeps the
+  screen open. Update on-screen mirrors (`sections`, `cards`) only after a successful save.
+  `rollback()` does not clear references from already-saved models to new ones (e.g.
+  `Cosmetic.makeupItems` holding a pending `MakeupItem`), so unlink those in
+  `beforeRollback` or the next save fails with "required value" errors.
+- ViewModels expose `var saveContext: ContextSaver` so tests can swap in a throwing saver.
