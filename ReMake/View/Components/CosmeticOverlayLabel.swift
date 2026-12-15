@@ -57,6 +57,8 @@ struct CosmeticOverlayLabel: View {
     var backgroundOpacity: Double = 1
     /// true にすると、画像で表示するコスメの下に商品名も表示する
     var showsNameUnderImage = false
+    /// コスメ1件がタップされたときの処理。nil（渡さない）なら表示だけで、タップしても何も起きない。
+    var onItemTap: ((CosmeticLabelItem) -> Void)? = nil
 
     var body: some View {
         VStack(spacing: 2) {
@@ -65,32 +67,45 @@ struct CosmeticOverlayLabel: View {
                 .bold()
                 .foregroundColor(.black)
             ForEach(items) { item in
-                if showsImages, let url = item.imageURL {
-                    VStack(spacing: 2) {
-                        AsyncImage(url: url) { image in
-                            image.resizable().scaledToFill()
-                        } placeholder: {
-                            Color(white: 0.92)
-                        }
-                        .frame(width: 56, height: 56)
-                        .clipShape(RoundedRectangle(cornerRadius: 8))
-                        if showsNameUnderImage {
-                            Text(item.name)
-                                .font(.caption2)
-                                .foregroundColor(Color(white: 0.3))
-                                .multilineTextAlignment(.center)
-                                .frame(width: 80)
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
-                    }
+                if let onItemTap {
+                    itemView(item)
+                        .contentShape(Rectangle())
+                        .onTapGesture { onItemTap(item) }
+                        .accessibilityAddTraits(.isButton)
                 } else {
-                    Text(item.name)
-                        .cosmeticPillStyle()
+                    itemView(item)
                 }
             }
         }
         .padding(showsBackground ? 6 : 0)
         .background(showsBackground ? Color.white.opacity(backgroundOpacity) : Color.clear, in: RoundedRectangle(cornerRadius: 10))
+    }
+
+    /// コスメ1件分の表示（画像があれば画像、無ければ名前のピル）
+    @ViewBuilder
+    private func itemView(_ item: CosmeticLabelItem) -> some View {
+        if showsImages, let url = item.imageURL {
+            VStack(spacing: 2) {
+                AsyncImage(url: url) { image in
+                    image.resizable().scaledToFill()
+                } placeholder: {
+                    Color(white: 0.92)
+                }
+                .frame(width: 56, height: 56)
+                .clipShape(RoundedRectangle(cornerRadius: 8))
+                if showsNameUnderImage {
+                    Text(item.name)
+                        .font(.caption2)
+                        .foregroundColor(Color(white: 0.3))
+                        .multilineTextAlignment(.center)
+                        .frame(width: 80)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+        } else {
+            Text(item.name)
+                .cosmeticPillStyle()
+        }
     }
 }
 

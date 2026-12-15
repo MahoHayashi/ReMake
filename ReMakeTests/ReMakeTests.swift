@@ -340,3 +340,78 @@ struct SelectionTypeTests {
         #expect(detail.values(for: .base).isEmpty)
     }
 }
+
+// MARK: - 選んだコスメを外す（Issue #49）
+
+@MainActor
+struct RemoveSelectedCosmeticTests {
+
+    /// 同じ名前の別コスメ2つと、別の枠のコスメ1つを選んだ状態を作る
+    private func makeSelection(in context: ModelContext) -> (InputMakeupViewModel, first: Cosmetic, second: Cosmetic, primer: Cosmetic) {
+        let first = Cosmetic(brand: "ロムアンド", product: "ティント", color: "06", category: "リップ")
+        let second = Cosmetic(brand: "ロムアンド", product: "ティント", color: "06", category: "リップ")
+        let primer = Cosmetic(brand: "ラロッシュポゼ", product: "下地", color: "", category: "化粧下地")
+        [first, second, primer].forEach(context.insert)
+
+        let viewModel = InputMakeupViewModel()
+        viewModel.selectedItemLists = [.lip: [first, second], .base: [primer]]
+        return (viewModel, first, second, primer)
+    }
+
+    @Test func removingKeepsOtherCosmeticWithSameName() throws {
+        let container = try makeInMemoryContainer()
+        let (viewModel, first, second, primer) = makeSelection(in: container.mainContext)
+
+        viewModel.removeSelectedValue(first.persistentModelID, from: .lip)
+
+        #expect(viewModel.selectedItemLists[.lip] == [second])
+        #expect(viewModel.selectedItemLists[.base] == [primer])
+    }
+
+    @Test func removingLastCosmeticRemovesTheSlot() throws {
+        let container = try makeInMemoryContainer()
+        let (viewModel, _, _, primer) = makeSelection(in: container.mainContext)
+
+        viewModel.removeSelectedValue(primer.persistentModelID, from: .base)
+
+        #expect(viewModel.selectedItemLists[.base] == nil)
+        #expect(viewModel.selectedItemLists[.lip]?.count == 2)
+    }
+
+    /// タップしただけでは外れず、確認で「外す」を押したときに外れる
+    @Test func tapRequestsConfirmationBeforeRemoving() throws {
+        let container = try makeInMemoryContainer()
+        let (viewModel, first, second, _) = makeSelection(in: container.mainContext)
+
+        viewModel.requestRemoval(of: first.persistentModelID, from: .lip)
+        let removal = try #require(viewModel.pendingRemoval)
+        #expect(removal.cosmetic == first)
+        #expect(removal.selection == .lip)
+        #expect(viewModel.selectedItemLists[.lip] == [first, second])
+
+        viewModel.confirmRemoval(removal)
+        #expect(viewModel.pendingRemoval == nil)
+        #expect(viewModel.selectedItemLists[.lip] == [second])
+    }
+
+    @Test func cancelKeepsSelection() throws {
+        let container = try makeInMemoryContainer()
+        let (viewModel, first, second, _) = makeSelection(in: container.mainContext)
+
+        viewModel.requestRemoval(of: first.persistentModelID, from: .lip)
+        viewModel.cancelRemoval()
+
+        #expect(viewModel.pendingRemoval == nil)
+        #expect(viewModel.selectedItemLists[.lip] == [first, second])
+    }
+
+    /// その枠で選んでいないコスメは確認待ちにならない
+    @Test func requestIgnoresCosmeticNotInSlot() throws {
+        let container = try makeInMemoryContainer()
+        let (viewModel, first, _, _) = makeSelection(in: container.mainContext)
+
+        viewModel.requestRemoval(of: first.persistentModelID, from: .base)
+
+        #expect(viewModel.pendingRemoval == nil)
+    }
+}
