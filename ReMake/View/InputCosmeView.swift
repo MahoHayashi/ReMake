@@ -90,6 +90,11 @@ struct InputCosmeView: View {
         .onChange(of: cosmetics.map(\.id)) { _ in
             viewModel.updateSections(from: cosmetics)
         }
+        .alert("コスメを削除できませんでした", isPresented: $viewModel.showDeleteErrorAlert) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text("もう一度お試しください。")
+        }
     }
 }
 
@@ -99,7 +104,9 @@ struct Mysheet: View {
     @State public var product: String = ""
     @State private var selectedImageURL: String?
     @State private var selectedCategory: CosmeticCategory = .primer
-    var onComplete: (CosmeticCategory, String, String, String, String?) -> Void
+    @State private var showAddErrorAlert = false
+    /// 「完了」で呼ばれる。追加できたら true を返す（false ならシートを閉じずにアラートを出す）
+    var onComplete: (CosmeticCategory, String, String, String, String?) -> Bool
 
     var body: some View {
         VStack {
@@ -110,14 +117,23 @@ struct Mysheet: View {
                     }
                     Spacer()
                     Button("完了") {
-                        onComplete(selectedCategory, "", product, "", selectedImageURL)
-                        dismiss()
+                        if onComplete(selectedCategory, "", product, "", selectedImageURL) {
+                            dismiss()
+                        } else {
+                            // 失敗したらシートを閉じず、入力内容を残したまま知らせる
+                            showAddErrorAlert = true
+                        }
                     }
                 }
                 Text("マイコスメを追加")
                     .font(.headline)
             }
             .padding(.bottom)
+            .alert("コスメを追加できませんでした", isPresented: $showAddErrorAlert) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text("もう一度「完了」を押してください。")
+            }
 
             HStack {
                 Text("カテゴリ")

@@ -413,6 +413,11 @@ struct InputMakeupView: View {
                 viewModel.cancelRemoval()
             }
         }
+        .alert("保存に失敗しました", isPresented: $viewModel.showSaveErrorAlert) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text("もう一度「完了」を押してください。")
+        }
         // ナビゲーションバー右上の完了ボタン（キーボード表示中も画面外に押し出されない）
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
@@ -441,7 +446,8 @@ struct InputMakeupView: View {
     }
 
     private func save() {
-        viewModel.saveMakeup(to: modelContext)
+        // 失敗したら画面を閉じず、入力内容を残したままアラートを出す
+        guard viewModel.saveMakeup(to: modelContext) else { return }
         cameraViewModel.imageData = Data()
         cameraViewModel.capturedType = nil
         path.removeLast()

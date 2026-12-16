@@ -6,3 +6,6 @@ ReMake/Service/APIConfig.swift
 # 個人環境ごとのファイル（Xcodeのウィンドウ状態・エディタ用のビルドサーバー設定）
 xcuserdata/
 buildServer.json
+
+# Claude Code のローカル設定・スキル（各自の環境用なので共有しない）
+.claude/

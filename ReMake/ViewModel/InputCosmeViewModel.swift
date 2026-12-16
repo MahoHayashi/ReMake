@@ -32,6 +32,11 @@ final class InputCosmeViewModel: ObservableObject {
         CollapsibleSection(category: $0, items: [])
     }
     @Published var showsheet = false
+    /// コスメの削除に失敗したときのアラート
+    @Published var showDeleteErrorAlert = false
+
+    /// 保存処理。テストでは失敗する処理に差し替える。
+    var saveContext: ContextSaver = ModelContext.defaultSaver
 
     func updateSections(from cosmetics: [Cosmetic]) {
         for index in sections.indices {
@@ -48,6 +53,10 @@ final class InputCosmeViewModel: ObservableObject {
         }
     }
 
+    /// コスメを追加する。成功したら一覧を更新して true を返す。
+    /// 失敗したら追加しかけたコスメを取り消し、一覧はそのままで false を返す
+    /// （追加シートを閉じずにアラートを出すのは呼び出し側）。
+    @discardableResult
     func addCosmetic(
         brand: String,
         product: String,
@@ -56,7 +65,7 @@ final class InputCosmeViewModel: ObservableObject {
         imageURL: String?,
         to context: ModelContext,
         existingCosmetics: [Cosmetic]
-    ) {
+    ) -> Bool {
         let cosmetic = Cosmetic(
             brand: brand,
             product: product,
@@ -66,10 +75,14 @@ final class InputCosmeViewModel: ObservableObject {
             imageURL: imageURL
         )
         context.insert(cosmetic)
-        try? context.save()
+        guard context.saveOrRollback(using: saveContext, label: "コスメ追加") else {
+            return false
+        }
         updateSections(from: existingCosmetics + [cosmetic])
+        return true
     }
 
+    /// コスメを削除する。失敗したら削除を取り消し、一覧はそのまま（実際のデータとずれない）でアラートを出す。
     func deleteCosmetics(
         at offsets: IndexSet,
         in section: CollapsibleSection,
@@ -80,7 +93,10 @@ final class InputCosmeViewModel: ObservableObject {
         for cosmetic in cosmetics where idsToDelete.contains(cosmetic.id) {
             context.delete(cosmetic)
         }
-        try? context.save()
+        guard context.saveOrRollback(using: saveContext, label: "コスメ削除") else {
+            showDeleteErrorAlert = true
+            return
+        }
         updateSections(from: cosmetics.filter { !idsToDelete.contains($0.id) })
     }
 }
