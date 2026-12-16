@@ -416,7 +416,7 @@ struct InputMakeupView: View {
         .alert("保存に失敗しました", isPresented: $viewModel.showSaveErrorAlert) {
             Button("OK", role: .cancel) {}
         } message: {
-            Text("入力した内容はそのまま残っています。もう一度「完了」を押してください。")
+            Text("もう一度「完了」を押してください。")
         }
         // ナビゲーションバー右上の完了ボタン（キーボード表示中も画面外に押し出されない）
         .toolbar {

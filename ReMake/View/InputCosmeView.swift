@@ -132,7 +132,7 @@ struct Mysheet: View {
             .alert("コスメを追加できませんでした", isPresented: $showAddErrorAlert) {
                 Button("OK", role: .cancel) {}
             } message: {
-                Text("入力した内容はそのまま残っています。もう一度「完了」を押してください。")
+                Text("もう一度「完了」を押してください。")
             }
 
             HStack {
