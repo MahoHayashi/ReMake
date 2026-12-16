@@ -92,7 +92,7 @@ into the makeup record as `faceImageData` / `eyeImageData`.
 - Comparison mode caps selection at **2** records (`toggleSelection` shows an alert past
   2); `CompareMakeupView` expects exactly the two selected cards.
 - **Saves go through `context.saveOrRollback(using:label:beforeRollback:)`**
-  (`ReMake/Model/ModelContext+SaveOrRollback.swift`), never `try? context.save()`. On
+  (`ReMake/Extension/ModelContext+SaveOrRollback.swift`), never `try? context.save()`. On
   failure it logs, rolls back, and returns `false`; the ViewModel then sets a dedicated
   `@Published` error flag (`showSaveErrorAlert` / `showDeleteErrorAlert` — not the existing
   `showAlert`, which is used for camera / compare-limit alerts) and the View keeps the
