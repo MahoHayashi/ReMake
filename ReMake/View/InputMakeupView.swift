@@ -18,21 +18,8 @@ struct InputMakeupView: View {
     @Binding var path: NavigationPath
     @Query private var cosmetics: [Cosmetic]
 
-    var pickerOptions: [String] {
+    var pickerOptions: [Cosmetic] {
         viewModel.pickerOptions(from: cosmetics)
-    }
-
-    /// コスメ名(listProduct) → 楽天の画像URL の対応表。
-    /// 選択コスメのオーバーレイ表示で画像を出すために使う。
-    var imageURLByName: [String: URL] {
-        Dictionary(
-            cosmetics.compactMap { cosmetic -> (String, URL)? in
-                guard let urlString = cosmetic.imageURL,
-                      let url = URL(string: urlString) else { return nil }
-                return (cosmetic.listProduct, url)
-            },
-            uniquingKeysWith: { first, _ in first }
-        )
     }
     
     var body: some View {
@@ -65,11 +52,11 @@ struct InputMakeupView: View {
                             // Example for .lip
                             VStack(spacing: 0) {
                                 if let values = viewModel.selectedItemLists[.lip] {
-                                    CosmeticOverlayLabel(title: viewModel.sectionTitle(for: .lip), values: values, imageURLByName: imageURLByName, showsBackground: true)
+                                    CosmeticOverlayLabel(title: SelectionType.lip.title, items: values.map(CosmeticLabelItem.init(cosmetic:)), showsBackground: true, onItemTap: { viewModel.requestRemoval(of: $0.id, from: .lip) })
                                         .offset(y: -20)
                                 }
                                 Button(action: {
-                                    viewModel.setPicker(selection: .lip, title: "リップを選択", cosmetics: cosmetics)
+                                    viewModel.setPicker(selection: .lip, cosmetics: cosmetics)
                                 }) {
                                     Image(systemName: "plus.circle")
                                         .resizable()
@@ -81,11 +68,11 @@ struct InputMakeupView: View {
 
                             VStack(spacing: 0) {
                                 if let values = viewModel.selectedItemLists[.highlight] {
-                                    CosmeticOverlayLabel(title: viewModel.sectionTitle(for: .highlight), values: values, imageURLByName: imageURLByName, showsBackground: true)
+                                    CosmeticOverlayLabel(title: SelectionType.highlight.title, items: values.map(CosmeticLabelItem.init(cosmetic:)), showsBackground: true, onItemTap: { viewModel.requestRemoval(of: $0.id, from: .highlight) })
                                         .offset(y: -20)
                                 }
                                 Button(action: {
-                                    viewModel.setPicker(selection: .highlight, title: "ハイライト・シェーディングを選択", cosmetics: cosmetics)
+                                    viewModel.setPicker(selection: .highlight, cosmetics: cosmetics)
                                 }) {
                                     Image(systemName: "plus.circle")
                                         .resizable()
@@ -97,11 +84,11 @@ struct InputMakeupView: View {
 
                             VStack(spacing: 0) {
                                 if let values = viewModel.selectedItemLists[.eyebrow] {
-                                    CosmeticOverlayLabel(title: viewModel.sectionTitle(for: .eyebrow), values: values, imageURLByName: imageURLByName, showsBackground: true)
+                                    CosmeticOverlayLabel(title: SelectionType.eyebrow.title, items: values.map(CosmeticLabelItem.init(cosmetic:)), showsBackground: true, onItemTap: { viewModel.requestRemoval(of: $0.id, from: .eyebrow) })
                                         .offset(y: -20)
                                 }
                                 Button(action: {
-                                    viewModel.setPicker(selection: .eyebrow, title: "アイブロウを選択", cosmetics: cosmetics)
+                                    viewModel.setPicker(selection: .eyebrow, cosmetics: cosmetics)
                                 }) {
                                     Image(systemName: "plus.circle")
                                         .resizable()
@@ -116,10 +103,11 @@ struct InputMakeupView: View {
                                         .font(.headline)
                                         .padding()
 
-                                    if pickerOptions.first != "（登録されたコスメがありません）" {
+                                    if !pickerOptions.isEmpty {
                                         Picker("選択", selection: viewModel.currentSelectionBinding()) {
-                                            ForEach(pickerOptions, id: \.self) { option in
-                                                Text(option)
+                                            ForEach(pickerOptions) { cosmetic in
+                                                Text(cosmetic.listProduct)
+                                                    .tag(Optional(cosmetic))
                                             }
                                         }
                                         .pickerStyle(.wheel)
@@ -157,11 +145,11 @@ struct InputMakeupView: View {
 
                             VStack(spacing: 0) {
                                 if let values = viewModel.selectedItemLists[.base] {
-                                    CosmeticOverlayLabel(title: viewModel.sectionTitle(for: .base), values: values, imageURLByName: imageURLByName, showsBackground: true)
+                                    CosmeticOverlayLabel(title: SelectionType.base.title, items: values.map(CosmeticLabelItem.init(cosmetic:)), showsBackground: true, onItemTap: { viewModel.requestRemoval(of: $0.id, from: .base) })
                                         .offset(y: -20)
                                 }
                                 Button(action: {
-                                    viewModel.setPicker(selection: .base, title: "ベースメイクを選択", cosmetics: cosmetics)
+                                    viewModel.setPicker(selection: .base, cosmetics: cosmetics)
                                 }) {
                                     Image(systemName: "plus.circle")
                                         .resizable()
@@ -173,11 +161,11 @@ struct InputMakeupView: View {
 
                             VStack(spacing: 0) {
                                 if let values = viewModel.selectedItemLists[.cheek] {
-                                    CosmeticOverlayLabel(title: viewModel.sectionTitle(for: .cheek), values: values, imageURLByName: imageURLByName, showsBackground: true)
+                                    CosmeticOverlayLabel(title: SelectionType.cheek.title, items: values.map(CosmeticLabelItem.init(cosmetic:)), showsBackground: true, onItemTap: { viewModel.requestRemoval(of: $0.id, from: .cheek) })
                                         .offset(y: -20)
                                 }
                                 Button(action: {
-                                    viewModel.setPicker(selection: .cheek, title: "チークを選択", cosmetics: cosmetics)
+                                    viewModel.setPicker(selection: .cheek, cosmetics: cosmetics)
                                 }) {
                                     Image(systemName: "plus.circle")
                                         .resizable()
@@ -190,11 +178,11 @@ struct InputMakeupView: View {
                             ZStack {
                                 VStack(spacing: 0) {
                                     if let values = viewModel.selectedItemLists[.eyeshadow] {
-                                        CosmeticOverlayLabel(title: viewModel.sectionTitle(for: .eyeshadow), values: values, imageURLByName: imageURLByName, showsBackground: true)
+                                        CosmeticOverlayLabel(title: SelectionType.eyeshadow.title, items: values.map(CosmeticLabelItem.init(cosmetic:)), showsBackground: true, onItemTap: { viewModel.requestRemoval(of: $0.id, from: .eyeshadow) })
                                             .offset(y: -30)
                                     }
                                     Button(action: {
-                                        viewModel.setPicker(selection: .eyeshadow, title: "アイシャドウを選択", cosmetics: cosmetics)
+                                        viewModel.setPicker(selection: .eyeshadow, cosmetics: cosmetics)
                                     }) {
                                         Image(systemName: "plus.circle")
                                             .resizable()
@@ -209,10 +197,11 @@ struct InputMakeupView: View {
                                             .font(.headline)
                                             .padding()
 
-                                        if pickerOptions.first != "（登録されたコスメがありません）" {
+                                        if !pickerOptions.isEmpty {
                                             Picker("選択", selection: viewModel.currentSelectionBinding()) {
-                                                ForEach(pickerOptions, id: \.self) { option in
-                                                    Text(option)
+                                                ForEach(pickerOptions) { cosmetic in
+                                                    Text(cosmetic.listProduct)
+                                                        .tag(Optional(cosmetic))
                                                 }
                                             }
                                             .pickerStyle(.wheel)
@@ -250,11 +239,11 @@ struct InputMakeupView: View {
 
                                 VStack(spacing: 0) {
                                     if let values = viewModel.selectedItemLists[.mascara] {
-                                        CosmeticOverlayLabel(title: viewModel.sectionTitle(for: .mascara), values: values, imageURLByName: imageURLByName, showsBackground: true)
+                                        CosmeticOverlayLabel(title: SelectionType.mascara.title, items: values.map(CosmeticLabelItem.init(cosmetic:)), showsBackground: true, onItemTap: { viewModel.requestRemoval(of: $0.id, from: .mascara) })
                                             .offset(y: -30)
                                     }
                                     Button(action: {
-                                        viewModel.setPicker(selection: .mascara, title: "マスカラを選択", cosmetics: cosmetics)
+                                        viewModel.setPicker(selection: .mascara, cosmetics: cosmetics)
                                     }) {
                                         Image(systemName: "plus.circle")
                                             .resizable()
@@ -266,11 +255,11 @@ struct InputMakeupView: View {
 
                                 VStack(spacing: 0) {
                                     if let values = viewModel.selectedItemLists[.colorlense] {
-                                        CosmeticOverlayLabel(title: viewModel.sectionTitle(for: .colorlense), values: values, imageURLByName: imageURLByName, showsBackground: true)
+                                        CosmeticOverlayLabel(title: SelectionType.colorlense.title, items: values.map(CosmeticLabelItem.init(cosmetic:)), showsBackground: true, onItemTap: { viewModel.requestRemoval(of: $0.id, from: .colorlense) })
                                             .offset(y: -30)
                                     }
                                     Button(action: {
-                                        viewModel.setPicker(selection: .colorlense, title: "カラコンを選択", cosmetics: cosmetics)
+                                        viewModel.setPicker(selection: .colorlense, cosmetics: cosmetics)
                                     }) {
                                         Image(systemName: "plus.circle")
                                             .resizable()
@@ -282,11 +271,11 @@ struct InputMakeupView: View {
 
                                 VStack(spacing: 0) {
                                     if let values = viewModel.selectedItemLists[.eyeliner] {
-                                        CosmeticOverlayLabel(title: viewModel.sectionTitle(for: .eyeliner), values: values, imageURLByName: imageURLByName, showsBackground: true)
+                                        CosmeticOverlayLabel(title: SelectionType.eyeliner.title, items: values.map(CosmeticLabelItem.init(cosmetic:)), showsBackground: true, onItemTap: { viewModel.requestRemoval(of: $0.id, from: .eyeliner) })
                                             .offset(y: -30)
                                     }
                                     Button(action: {
-                                        viewModel.setPicker(selection: .eyeliner, title: "アイラインを選択", cosmetics: cosmetics)
+                                        viewModel.setPicker(selection: .eyeliner, cosmetics: cosmetics)
                                     }) {
                                         Image(systemName: "plus.circle")
                                             .resizable()
@@ -409,6 +398,26 @@ struct InputMakeupView: View {
         .onChange(of: cameraViewModel.imageData) { newData in
             viewModel.updateCapturedImage(newData, type: cameraViewModel.capturedType)
         }
+        // 選んだコスメがタップされたら、外す前に確認する
+        // presenting で外す対象をボタンに直接渡すので、ダイアログが閉じる順番に関係なく正しいコスメを外せる
+        .confirmationDialog(
+            removalDialogTitle,
+            isPresented: isShowingRemovalDialog,
+            titleVisibility: .visible,
+            presenting: viewModel.pendingRemoval
+        ) { removal in
+            Button("外す", role: .destructive) {
+                viewModel.confirmRemoval(removal)
+            }
+            Button("キャンセル", role: .cancel) {
+                viewModel.cancelRemoval()
+            }
+        }
+        .alert("保存に失敗しました", isPresented: $viewModel.showSaveErrorAlert) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text("もう一度「完了」を押してください。")
+        }
         // ナビゲーションバー右上の完了ボタン（キーボード表示中も画面外に押し出されない）
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
@@ -419,8 +428,26 @@ struct InputMakeupView: View {
         }
     }
 
+    /// 確認ダイアログの表示・非表示（閉じられたら確認待ちを取り消す）
+    private var isShowingRemovalDialog: Binding<Bool> {
+        Binding(
+            get: { viewModel.pendingRemoval != nil },
+            set: { isPresented in
+                if !isPresented {
+                    viewModel.cancelRemoval()
+                }
+            }
+        )
+    }
+
+    private var removalDialogTitle: String {
+        guard let pendingRemoval = viewModel.pendingRemoval else { return "" }
+        return "「\(pendingRemoval.cosmetic.listProduct)」を外しますか？"
+    }
+
     private func save() {
-        viewModel.saveMakeup(to: modelContext)
+        // 失敗したら画面を閉じず、入力内容を残したままアラートを出す
+        guard viewModel.saveMakeup(to: modelContext) else { return }
         cameraViewModel.imageData = Data()
         cameraViewModel.capturedType = nil
         path.removeLast()

@@ -11,19 +11,6 @@ import SwiftData
 
 @MainActor
 final class InputMakeupViewModel: ObservableObject {
-    enum SelectionType: String, CaseIterable {
-        case eye
-        case lip
-        case highlight
-        case eyebrow
-        case base
-        case cheek
-        case mascara
-        case eyeshadow
-        case eyeliner
-        case colorlense
-    }
-
     @Published var makeName = ""
     @Published var comment = ""
     @Published var urlComment = ""
@@ -32,77 +19,115 @@ final class InputMakeupViewModel: ObservableObject {
     @Published var showPickerSheet = false
     @Published var sheetTitle = ""
     @Published var currentSelection: SelectionType?
-    @Published var selectedItemLists: [SelectionType: [String]] = [:]
+    /// 枠ごとに選んだコスメ（選んだ順）。名前の文字列ではなく Cosmetic そのものを持つ。
+    @Published var selectedItemLists: [SelectionType: [Cosmetic]] = [:]
     @Published var tempFaceImageData: Data?
     @Published var tempEyeImageData: Data?
+    /// メイクの保存に失敗したときのアラート（カメラ用の showAlert とは別）
+    @Published var showSaveErrorAlert = false
 
-    private var selectedValues: [SelectionType: String] = [:]
+    /// 保存処理。テストでは失敗する処理に差し替える。
+    var saveContext: ContextSaver = ModelContext.defaultSaver
 
-    func pickerOptions(from cosmetics: [Cosmetic]) -> [String] {
+    /// ピッカーで今選ばれているコスメ（「完了」を押すまでは selectedItemLists に入らない）
+    private var selectedValues: [SelectionType: Cosmetic] = [:]
+
+    /// 今開いている枠で選べるコスメ。登録が無ければ空配列。
+    func pickerOptions(from cosmetics: [Cosmetic]) -> [Cosmetic] {
         guard let currentSelection else { return [] }
 
-        let categories: [String]
-        switch currentSelection {
-        case .base:
-            categories = ["化粧下地", "ファンデーション", "コンシーラー"]
-        default:
-            categories = [categoryTitle(for: currentSelection)]
+        let categories = currentSelection.categories
+        return cosmetics.filter { cosmetic in
+            guard let category = cosmetic.categoryKind else { return false }
+            return categories.contains(category)
         }
-
-        let filtered = cosmetics
-            .filter { categories.contains($0.category) }
-            .map { $0.listProduct }
-
-        return filtered.isEmpty ? ["（登録されたコスメがありません）"] : filtered
     }
 
-    func selectedValue(for selection: SelectionType) -> String {
-        selectedValues[selection] ?? ""
+    func selectedValue(for selection: SelectionType) -> Cosmetic? {
+        selectedValues[selection]
     }
 
-    func setSelectedValue(_ value: String, for selection: SelectionType) {
+    func setSelectedValue(_ value: Cosmetic?, for selection: SelectionType) {
         selectedValues[selection] = value
     }
 
-    func selectedValueBinding(for selection: SelectionType) -> Binding<String> {
+    func selectedValueBinding(for selection: SelectionType) -> Binding<Cosmetic?> {
         Binding(
             get: { self.selectedValue(for: selection) },
             set: { self.setSelectedValue($0, for: selection) }
         )
     }
 
-    func currentSelectionBinding() -> Binding<String> {
+    func currentSelectionBinding() -> Binding<Cosmetic?> {
         guard let currentSelection else {
-            return .constant("")
+            return .constant(nil)
         }
         return selectedValueBinding(for: currentSelection)
     }
 
     func addSelectedValue() {
         guard let currentSelection else { return }
-        let newValue = selectedValue(for: currentSelection)
-        guard !newValue.isEmpty else { return }
+        guard let newValue = selectedValue(for: currentSelection) else { return }
 
         var values = selectedItemLists[currentSelection] ?? []
-        if !values.contains(newValue) {
+        // 同じ名前の別コスメも区別できるよう、名前ではなくオブジェクトの同一性で比べる
+        if !values.contains(where: { $0.persistentModelID == newValue.persistentModelID }) {
             values.append(newValue)
             selectedItemLists[currentSelection] = values
         }
     }
 
-    func setPicker(selection: SelectionType, title: String, cosmetics: [Cosmetic]) {
+    // MARK: - 選んだコスメを外す
+
+    /// 外すかどうかの確認待ちのコスメ（確認ダイアログの表示に使う）
+    struct PendingRemoval {
+        let selection: SelectionType
+        let cosmetic: Cosmetic
+    }
+
+    /// nil 以外のとき、確認ダイアログを表示する
+    @Published var pendingRemoval: PendingRemoval?
+
+    /// 選んだコスメがタップされたとき。すぐには外さず、確認待ちにする。
+    func requestRemoval(of id: PersistentIdentifier, from selection: SelectionType) {
+        guard let cosmetic = selectedItemLists[selection]?.first(where: { $0.persistentModelID == id }) else { return }
+        pendingRemoval = PendingRemoval(selection: selection, cosmetic: cosmetic)
+    }
+
+    /// 確認ダイアログで「外す」が押されたとき。
+    /// 外す対象は引数で受け取る（ダイアログが閉じて pendingRemoval が先に nil になっても外せるように）。
+    func confirmRemoval(_ removal: PendingRemoval) {
+        removeSelectedValue(removal.cosmetic.persistentModelID, from: removal.selection)
+        pendingRemoval = nil
+    }
+
+    /// 確認ダイアログで「キャンセル」が押されたとき、または閉じられたとき
+    func cancelRemoval() {
+        pendingRemoval = nil
+    }
+
+    /// 指定した枠から、指定したコスメを外す。
+    /// 同じ名前の別コスメを間違えて外さないよう、名前ではなく `persistentModelID` で比べる。
+    /// 枠のコスメが0件になったら枠ごと消し、見出しのラベルも表示されないようにする。
+    func removeSelectedValue(_ id: PersistentIdentifier, from selection: SelectionType) {
+        guard var values = selectedItemLists[selection] else { return }
+        values.removeAll { $0.persistentModelID == id }
+        selectedItemLists[selection] = values.isEmpty ? nil : values
+    }
+
+    func setPicker(selection: SelectionType, cosmetics: [Cosmetic]) {
         currentSelection = selection
-        sheetTitle = title
-        if selectedValues[selection] == nil || selectedValues[selection]!.isEmpty {
-            let options = pickerOptions(from: cosmetics)
-            if let first = options.first, first != "（登録されたコスメがありません）" {
-                selectedValues[selection] = first
-            }
+        sheetTitle = "\(selection.title)を選択"
+        if selectedValues[selection] == nil {
+            selectedValues[selection] = pickerOptions(from: cosmetics).first
         }
         showPickerSheet = true
     }
 
-    func saveMakeup(to context: ModelContext) {
+    /// メイクを保存する。成功したら入力内容をリセットして true を返す。
+    /// 失敗したら追加しかけた記録を取り消し、入力内容はそのまま残してアラートを出し、false を返す。
+    @discardableResult
+    func saveMakeup(to context: ModelContext) -> Bool {
         let record = MakeupRecord(
             name: makeName,
             comment: comment,
@@ -110,18 +135,27 @@ final class InputMakeupViewModel: ObservableObject {
             faceImageData: tempFaceImageData,
             eyeImageData: tempEyeImageData
         )
-        record.selectedItems = selectedItemLists.reduce(into: [:]) { result, item in
-            result[item.key.rawValue] = item.value.joined(separator: ", ")
-        }
-
         context.insert(record)
-        do {
-            try context.save()
-        } catch {
-            print("保存エラー: \(error)")
-            return
+        // 枠ごとに、選んだ順番で MakeupItem を作って記録とコスメの両方につなぐ
+        for (selection, cosmetics) in selectedItemLists {
+            for (order, cosmetic) in cosmetics.enumerated() {
+                let item = MakeupItem(slot: selection.rawValue, order: order, cosmetic: cosmetic)
+                context.insert(item)
+                record.items.append(item)
+            }
+        }
+        let saved = context.saveOrRollback(using: saveContext, label: "メイク保存") {
+            // 作りかけの項目を、保存済みのコスメ側（Cosmetic.makeupItems）から外してから取り消す
+            for item in record.items {
+                item.cosmetic = nil
+            }
+        }
+        guard saved else {
+            showSaveErrorAlert = true
+            return false
         }
         resetAfterSave()
+        return true
     }
 
     func updateCapturedImage(_ imageData: Data, type: String?) {
@@ -145,55 +179,5 @@ final class InputMakeupViewModel: ObservableObject {
         selectedItemLists.removeAll()
         tempFaceImageData = nil
         tempEyeImageData = nil
-    }
-
-    func sectionTitle(for selection: SelectionType) -> String {
-        switch selection {
-        case .eye:
-            return "アイ"
-        case .lip:
-            return "リップ"
-        case .highlight:
-            return "ハイライト・シェーディング"
-        case .eyebrow:
-            return "アイブロウ"
-        case .base:
-            return "ベースメイク"
-        case .cheek:
-            return "チーク"
-        case .mascara:
-            return "マスカラ"
-        case .eyeshadow:
-            return "アイシャドウ"
-        case .eyeliner:
-            return "アイライン"
-        case .colorlense:
-            return "カラコン"
-        }
-    }
-
-    private func categoryTitle(for selection: SelectionType) -> String {
-        switch selection {
-        case .eye:
-            return "アイ"
-        case .lip:
-            return "リップ"
-        case .highlight:
-            return "ハイライト・シェーディング"
-        case .eyebrow:
-            return "アイブロウ"
-        case .base:
-            return ""
-        case .cheek:
-            return "チーク"
-        case .mascara:
-            return "マスカラ"
-        case .eyeshadow:
-            return "アイシャドウ"
-        case .eyeliner:
-            return "アイライナー"
-        case .colorlense:
-            return "カラコン"
-        }
     }
 }

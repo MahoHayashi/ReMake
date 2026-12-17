@@ -31,7 +31,7 @@ struct InputCosmeView: View {
                         .background(Circle().fill(Color(red: 0xA6/255.0, green: 0x80/255.0, blue: 0x76/255.0)))
                 }
                 .sheet(isPresented: $viewModel.showsheet){
-                    Mysheet(sections: viewModel.sections) { category, brand, product, color, imageURL in
+                    Mysheet { category, brand, product, color, imageURL in
                         viewModel.addCosmetic(
                             brand: brand,
                             product: product,
@@ -90,17 +90,23 @@ struct InputCosmeView: View {
         .onChange(of: cosmetics.map(\.id)) { _ in
             viewModel.updateSections(from: cosmetics)
         }
+        .alert("コスメを削除できませんでした", isPresented: $viewModel.showDeleteErrorAlert) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text("もう一度お試しください。")
+        }
     }
 }
 
 struct Mysheet: View {
     @Environment(\.dismiss) var dismiss
     @StateObject private var searchViewModel = SearchCosmeticViewModel()
-    var sections: [InputCosmeViewModel.CollapsibleSection]
     @State public var product: String = ""
     @State private var selectedImageURL: String?
-    @State private var selectedCategory: String = "化粧下地"
-    var onComplete: (String, String, String, String, String?) -> Void
+    @State private var selectedCategory: CosmeticCategory = .primer
+    @State private var showAddErrorAlert = false
+    /// 「完了」で呼ばれる。追加できたら true を返す（false ならシートを閉じずにアラートを出す）
+    var onComplete: (CosmeticCategory, String, String, String, String?) -> Bool
 
     var body: some View {
         VStack {
@@ -111,22 +117,31 @@ struct Mysheet: View {
                     }
                     Spacer()
                     Button("完了") {
-                        onComplete(selectedCategory, "", product, "", selectedImageURL)
-                        dismiss()
+                        if onComplete(selectedCategory, "", product, "", selectedImageURL) {
+                            dismiss()
+                        } else {
+                            // 失敗したらシートを閉じず、入力内容を残したまま知らせる
+                            showAddErrorAlert = true
+                        }
                     }
                 }
                 Text("マイコスメを追加")
                     .font(.headline)
             }
             .padding(.bottom)
+            .alert("コスメを追加できませんでした", isPresented: $showAddErrorAlert) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text("もう一度「完了」を押してください。")
+            }
 
             HStack {
                 Text("カテゴリ")
                     .bold()
                     .frame(width: 80, alignment: .leading)
                 Picker("カテゴリ", selection: $selectedCategory) {
-                    ForEach(sections, id: \.title) { section in
-                        Text(section.title).tag(section.title)
+                    ForEach(CosmeticCategory.allCases) { category in
+                        Text(category.title).tag(category)
                     }
                 }
                 .pickerStyle(MenuPickerStyle())

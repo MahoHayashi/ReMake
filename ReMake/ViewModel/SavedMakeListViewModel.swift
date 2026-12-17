@@ -16,6 +16,11 @@ final class SavedMakeListViewModel: ObservableObject {
     @Published var selectedCardIDs: Set<UUID> = []
     @Published var showAlert = false
     @Published var showComparisonView = false
+    /// メイクの削除に失敗したときのアラート（比較の選択数の showAlert とは別）
+    @Published var showDeleteErrorAlert = false
+
+    /// 保存処理。テストでは失敗する処理に差し替える。
+    var saveContext: ContextSaver = ModelContext.defaultSaver
 
     func updateCards(from records: [MakeupRecord]) {
         cards = records
@@ -43,10 +48,17 @@ final class SavedMakeListViewModel: ObservableObject {
         cards.filter { selectedCardIDs.contains($0.id) }
     }
 
-    func deleteCard(_ card: MakeupRecord, from context: ModelContext) {
+    /// メイクを削除する。保存に成功してから一覧（cards）から外すので、
+    /// 失敗しても画面と実際のデータがずれない。失敗したら削除を取り消してアラートを出す。
+    @discardableResult
+    func deleteCard(_ card: MakeupRecord, from context: ModelContext) -> Bool {
+        context.delete(card)
+        guard context.saveOrRollback(using: saveContext, label: "メイク削除") else {
+            showDeleteErrorAlert = true
+            return false
+        }
         cards.removeAll { $0.id == card.id }
         selectedCardIDs.remove(card.id)
-        context.delete(card)
-        try? context.save()
+        return true
     }
 }

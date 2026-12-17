@@ -7,61 +7,40 @@
 
 import Foundation
 import SwiftUI
+import SwiftData
 
 @MainActor
 final class MakeupDetailViewModel: ObservableObject {
-    enum SelectionType: String, CaseIterable {
-        case eye
-        case lip
-        case highlight
-        case eyebrow
-        case base
-        case cheek
-        case mascara
-        case eyeshadow
-        case eyeliner
-        case colorlense
-    }
-
     @Published var imageIndex = 0
-    @Published var selectedItems: [SelectionType: String] = [:]
+    /// メイクの削除に失敗したときのアラート
+    @Published var showDeleteErrorAlert = false
+
+    /// 保存処理。テストでは失敗する処理に差し替える。
+    var saveContext: ContextSaver = ModelContext.defaultSaver
+    @Published var selectedItems: [SelectionType: [CosmeticLabelItem]] = [:]
 
     init(record: MakeupRecord) {
-        selectedItems = record.selectedItems.reduce(into: [:]) { result, item in
-            guard let selection = SelectionType(rawValue: item.key) else { return }
-            result[selection] = item.value
+        for selection in SelectionType.allCases {
+            let items = record.items(forSlot: selection.rawValue)
+            if !items.isEmpty {
+                selectedItems[selection] = items.map(CosmeticLabelItem.init(item:))
+            }
         }
     }
 
-    func values(for selection: SelectionType) -> [String] {
-        guard let value = selectedItems[selection], !value.isEmpty else {
-            return []
-        }
-        return value.components(separatedBy: ", ")
+    func values(for selection: SelectionType) -> [CosmeticLabelItem] {
+        selectedItems[selection] ?? []
     }
 
-    func title(for selection: SelectionType) -> String {
-        switch selection {
-        case .eye:
-            return "アイ"
-        case .lip:
-            return "リップ"
-        case .highlight:
-            return "ハイライト"
-        case .eyebrow:
-            return "アイブロウ"
-        case .base:
-            return "ベース"
-        case .cheek:
-            return "チーク"
-        case .mascara:
-            return "マスカラ"
-        case .eyeshadow:
-            return "アイシャドウ"
-        case .eyeliner:
-            return "アイライナー"
-        case .colorlense:
-            return "カラコン"
+    /// メイクの記録を削除する。成功したら true を返す（画面を閉じるのは呼び出し側）。
+    /// 失敗したら削除を取り消してアラートを出し、false を返す。
+    @discardableResult
+    func deleteRecord(_ record: MakeupRecord, from context: ModelContext) -> Bool {
+        context.delete(record)
+        guard context.saveOrRollback(using: saveContext, label: "メイク削除") else {
+            showDeleteErrorAlert = true
+            return false
         }
+        return true
     }
 }

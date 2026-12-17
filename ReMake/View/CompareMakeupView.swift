@@ -13,6 +13,12 @@ struct CompareMakeupView: View {
     
     let records: [MakeupRecord]
 
+    /// 記録のその枠で使ったコスメ。1件も無ければ nil（ラベルを出さない）
+    private func labelItems(of record: MakeupRecord, slot: SelectionType) -> [CosmeticLabelItem]? {
+        let items = record.items(forSlot: slot.rawValue)
+        return items.isEmpty ? nil : items.map(CosmeticLabelItem.init(item:))
+    }
+
     var body: some View {
         
         ScrollView(.vertical, showsIndicators: false) {
@@ -56,42 +62,42 @@ struct CompareMakeupView: View {
                         // Overlays
                         if binding.wrappedValue == 0 {
                             // Face overlays
-                            if let lip = record.selectedItems["lip"] {
-                                CosmeticOverlayLabel(title: "リップ", values: lip.components(separatedBy: ", "))
+                            if let lip = labelItems(of: record, slot: .lip) {
+                                CosmeticOverlayLabel(title: SelectionType.lip.title, items: lip, showsImages: false)
                                     .offset(x: 0, y: 90)
                             }
-                            if let highlight = record.selectedItems["highlight"] {
-                                CosmeticOverlayLabel(title: "ハイライト", values: highlight.components(separatedBy: ", "))
+                            if let highlight = labelItems(of: record, slot: .highlight) {
+                                CosmeticOverlayLabel(title: SelectionType.highlight.title, items: highlight, showsImages: false)
                                     .offset(x: 40, y: -50)
                             }
-                            if let eyebrow = record.selectedItems["eyebrow"] {
-                                CosmeticOverlayLabel(title: "アイブロウ", values: eyebrow.components(separatedBy: ", "))
+                            if let eyebrow = labelItems(of: record, slot: .eyebrow) {
+                                CosmeticOverlayLabel(title: SelectionType.eyebrow.title, items: eyebrow, showsImages: false)
                                     .offset(x: 70, y: -80)
                             }
-                            if let base = record.selectedItems["base"] {
-                                CosmeticOverlayLabel(title: "ベース", values: base.components(separatedBy: ", "))
+                            if let base = labelItems(of: record, slot: .base) {
+                                CosmeticOverlayLabel(title: SelectionType.base.title, items: base, showsImages: false)
                                     .offset(x: -70, y: 20)
                             }
-                            if let cheek = record.selectedItems["cheek"] {
-                                CosmeticOverlayLabel(title: "チーク", values: cheek.components(separatedBy: ", "))
+                            if let cheek = labelItems(of: record, slot: .cheek) {
+                                CosmeticOverlayLabel(title: SelectionType.cheek.title, items: cheek, showsImages: false)
                                     .offset(x: 70, y: 20)
                             }
                         } else if binding.wrappedValue == 1 {
                             // Eye overlays
-                            if let eyeshadow = record.selectedItems["eyeshadow"] {
-                                CosmeticOverlayLabel(title: "アイシャドウ", values: eyeshadow.components(separatedBy: ", "))
+                            if let eyeshadow = labelItems(of: record, slot: .eyeshadow) {
+                                CosmeticOverlayLabel(title: SelectionType.eyeshadow.title, items: eyeshadow, showsImages: false)
                                     .offset(x: 0, y: -70)
                             }
-                            if let mascara = record.selectedItems["mascara"] {
-                                CosmeticOverlayLabel(title: "マスカラ", values: mascara.components(separatedBy: ", "))
+                            if let mascara = labelItems(of: record, slot: .mascara) {
+                                CosmeticOverlayLabel(title: SelectionType.mascara.title, items: mascara, showsImages: false)
                                     .offset(x: -70, y: 0)
                             }
-                            if let colorlense = record.selectedItems["colorlense"] {
-                                CosmeticOverlayLabel(title: "カラコン", values: colorlense.components(separatedBy: ", "))
+                            if let colorlense = labelItems(of: record, slot: .colorlense) {
+                                CosmeticOverlayLabel(title: SelectionType.colorlense.title, items: colorlense, showsImages: false)
                                     .offset(x: 0, y: 70)
                             }
-                            if let eyeliner = record.selectedItems["eyeliner"] {
-                                CosmeticOverlayLabel(title: "アイライナー", values: eyeliner.components(separatedBy: ", "))
+                            if let eyeliner = labelItems(of: record, slot: .eyeliner) {
+                                CosmeticOverlayLabel(title: SelectionType.eyeliner.title, items: eyeliner, showsImages: false)
                                     .offset(x: 90, y: 0)
                             }
                         }
