@@ -43,7 +43,7 @@ enum RakutenCosmeticAPIError: LocalizedError {
     }
 }
 
-struct RakutenCosmeticAPI {
+struct RakutenCosmeticAPI: CosmeticSearching {
     // 2026年2月の仕様変更後のエンドポイント（旧 app.rakuten.co.jp は非推奨）。
     // 20220601 版は2026年8月に廃止され、呼ぶと 400 "API Configuration not found" になる。
     private let endpoint = "https://openapi.rakuten.co.jp/ichibams/api/IchibaItem/Search/20260701"

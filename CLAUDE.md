@@ -43,6 +43,11 @@ some Views still holding logic.
 - **ViewModels** (`ReMake/ViewModel/`) — `@MainActor final class ... : ObservableObject`
   with `@Published` state. ViewModels receive the `ModelContext` as a method parameter
   (e.g. `saveMakeup(to: context)`); they do **not** own/inject the context themselves.
+- **Services** (`ReMake/Service/`) — network access. `RakutenCosmeticAPI` (Rakuten
+  Ichiba item search) conforms to the `CosmeticSearching` protocol, and
+  `SearchCosmeticViewModel` takes it via `init(api:)` (defaulting to the real API), so tests
+  pass a stub instead of hitting the network. Keep new external services behind a protocol
+  the same way. `APIConfig.swift` holds the Rakuten keys and is gitignored.
 - **Views** (`ReMake/View/`) — own their ViewModel via `@StateObject`, read SwiftData
   with `@Query`, and get the context from `@Environment(\.modelContext)`. The View
   passes `@Query` results into the ViewModel (e.g. `pickerOptions(from: cosmetics)`,

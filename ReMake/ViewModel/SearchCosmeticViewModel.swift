@@ -3,7 +3,7 @@
 //  ReMake
 //
 //  楽天市場 商品検索APIを使ってコスメを検索する画面用のViewModel。
-//  RakutenCosmeticAPI（Service層）を呼び出し、結果・読み込み状態・
+//  検索の処理（CosmeticSearching。ふだんは RakutenCosmeticAPI）を呼び出し、結果・読み込み状態・
 //  エラーメッセージを @Published で公開する。
 //
 
@@ -17,7 +17,14 @@ final class SearchCosmeticViewModel: ObservableObject {
     @Published var isLoading = false
     @Published var errorMessage: String?
 
-    private let api = RakutenCosmeticAPI()
+    /// 検索する処理。アプリでは本物の楽天API、テストでは偽物（スタブ）が入る。
+    private let api: CosmeticSearching
+
+    /// - Parameter api: 検索する処理。何も渡さなければ本物の楽天APIを使う
+    ///   （View は今までどおり `SearchCosmeticViewModel()` で作れる）。
+    init(api: CosmeticSearching = RakutenCosmeticAPI()) {
+        self.api = api
+    }
 
     /// 現在のキーワードでコスメを検索する。
     func search() async {
