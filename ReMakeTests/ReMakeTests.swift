@@ -563,3 +563,111 @@ struct SaveFailureTests {
         #expect(try context.fetch(FetchDescriptor<MakeupRecord>()).isEmpty)
     }
 }
+
+// MARK: - コスメ検索の ViewModel（Issue #51）
+
+/// テスト用の偽物の検索処理（スタブ）。楽天には通信せず、決まった結果を返すか、決まったエラーを投げる。
+/// 呼ばれたキーワードを覚えておくので、「呼ばれたか」「何が渡されたか」も確かめられる。
+private final class StubCosmeticSearch: CosmeticSearching {
+    let result: Result<[CosmeticSearchResult], Error>
+    private(set) var receivedKeywords: [String] = []
+
+    init(result: Result<[CosmeticSearchResult], Error>) {
+        self.result = result
+    }
+
+    func search(keyword: String) async throws -> [CosmeticSearchResult] {
+        receivedKeywords.append(keyword)
+        return try result.get()
+    }
+}
+
+@MainActor
+struct SearchCosmeticViewModelTests {
+
+    private let sampleResults = [
+        CosmeticSearchResult(name: "ロムアンド ジューシーラスティングティント", imageURL: nil, price: 1320),
+        CosmeticSearchResult(name: "キャンメイク マシュマロフィニッシュパウダー", imageURL: nil, price: 1034),
+    ]
+
+    @Test func successfulSearchSetsResults() async {
+        let stub = StubCosmeticSearch(result: .success(sampleResults))
+        let viewModel = SearchCosmeticViewModel(api: stub)
+        viewModel.keyword = "リップ"
+
+        await viewModel.search()
+
+        #expect(viewModel.results.map(\.name) == sampleResults.map(\.name))
+        #expect(viewModel.errorMessage == nil)
+    }
+
+    @Test func emptyResultShowsNotFoundMessage() async {
+        let stub = StubCosmeticSearch(result: .success([]))
+        let viewModel = SearchCosmeticViewModel(api: stub)
+        viewModel.keyword = "存在しないコスメ"
+
+        await viewModel.search()
+
+        #expect(viewModel.results.isEmpty)
+        #expect(viewModel.errorMessage == "該当するコスメが見つかりませんでした。")
+    }
+
+    @Test func failedSearchClearsResultsAndShowsErrorMessage() async {
+        let stub = StubCosmeticSearch(result: .failure(RakutenCosmeticAPIError.requestFailed))
+        let viewModel = SearchCosmeticViewModel(api: stub)
+        // 前の検索の結果が残っていても、エラーになったら消える
+        viewModel.results = sampleResults
+        viewModel.keyword = "リップ"
+
+        await viewModel.search()
+
+        #expect(viewModel.results.isEmpty)
+        #expect(viewModel.errorMessage == "通信に失敗しました。電波状況を確認してください。")
+    }
+
+    @Test func errorWithoutDescriptionShowsGenericMessage() async {
+        struct UnknownError: Error {}
+        let stub = StubCosmeticSearch(result: .failure(UnknownError()))
+        let viewModel = SearchCosmeticViewModel(api: stub)
+        viewModel.keyword = "リップ"
+
+        await viewModel.search()
+
+        #expect(viewModel.errorMessage == "検索に失敗しました。")
+    }
+
+    @Test func whitespaceOnlyKeywordDoesNotSearch() async {
+        let stub = StubCosmeticSearch(result: .success(sampleResults))
+        let viewModel = SearchCosmeticViewModel(api: stub)
+        viewModel.keyword = "  　\n"
+
+        await viewModel.search()
+
+        #expect(stub.receivedKeywords.isEmpty)
+        #expect(viewModel.results.isEmpty)
+        #expect(viewModel.isLoading == false)
+    }
+
+    @Test func keywordIsTrimmedBeforeSearching() async {
+        let stub = StubCosmeticSearch(result: .success(sampleResults))
+        let viewModel = SearchCosmeticViewModel(api: stub)
+        viewModel.keyword = "  リップ　\n"
+
+        await viewModel.search()
+
+        #expect(stub.receivedKeywords == ["リップ"])
+    }
+
+    @Test(arguments: [true, false])
+    func isLoadingReturnsToFalseAfterSearch(succeeds: Bool) async {
+        let stub = StubCosmeticSearch(
+            result: succeeds ? .success([]) : .failure(RakutenCosmeticAPIError.requestFailed)
+        )
+        let viewModel = SearchCosmeticViewModel(api: stub)
+        viewModel.keyword = "リップ"
+
+        await viewModel.search()
+
+        #expect(viewModel.isLoading == false)
+    }
+}
